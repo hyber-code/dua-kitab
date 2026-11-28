@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dua Kitab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 
@@ -141,9 +141,15 @@
       <span class="dot"></span>
       <span><b>Live Majlis</b><span>The live majlis will show here when it starts.</span></span>
     </div>
+    <div class="notify-box">
+      <button id="notifyBtn" class="notify-btn">&#128276; Notify me when a live majlis starts</button>
+      <p id="notifyMsg" class="small"></p>
+      <button id="notifyTest" class="link-btn" hidden>Send me a test notification</button>
+    </div>
     <h3 class="list-h">Recorded bayans</h3>
     <p id="bayanMsg" class="small pad"></p>
     <ul id="bayanList" class="vids"></ul>
+    <a class="ytsub" href="https://www.youtube.com/@imanimajalis?sub_confirmation=1" target="_blank" rel="noopener">Subscribe on YouTube<span>Tap the bell &#128276; there to get YouTube's own alerts</span></a>
     <a id="bayanAll" class="allyt" href="https://www.youtube.com/@imanimajalis/videos" target="_blank" rel="noopener">See all bayans on YouTube</a>
   </div>
 </section>
@@ -195,6 +201,6 @@
 <div id="toast" hidden></div>
 <div id="scrim" hidden></div>
 
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
