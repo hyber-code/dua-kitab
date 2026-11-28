@@ -470,13 +470,15 @@
   };
 
   /* ---------- bayans (madrasa YouTube channel, newest 15) ---------- */
-  function stopPlayer() { var pl = $('player'); pl.textContent = ''; pl.hidden = true; }
+  var liveNow = null;
+  function playing() { return !$('player').hidden; }
+  function stopPlayer() { var pl = $('player'); pl.textContent = ''; pl.hidden = true; $('liveIdle').hidden = !!liveNow; }
   function play(id, li) {
     var pl = $('player'); pl.textContent = '';
     var f = document.createElement('iframe');
     f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0';
     f.title = 'Bayan'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
-    pl.appendChild(f); pl.hidden = false;
+    pl.appendChild(f); pl.hidden = false; $('liveIdle').hidden = true;   // grey note not needed while watching
     Array.prototype.forEach.call($('bayanList').children, function (x) { x.classList.toggle('playing', x === li); });
     $('bayanBody').scrollTop = 0;
   }
@@ -500,13 +502,12 @@
       if (!ul.children.length) msg.textContent = 'Could not load the bayans. They need an internet connection. Please try again later.';
     });
   }
-  var liveNow = null;
   function checkLive() {
     if (navigator.onLine === false) return;
     fetch('/api/live', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       liveNow = j && j.live && /^[\w-]{11}$/.test(j.id) ? j : null;
       document.querySelector('#hBayans .live-badge').hidden = !liveNow;
-      var c = $('liveCard'); c.hidden = !liveNow; $('liveIdle').hidden = !!liveNow;
+      var c = $('liveCard'); c.hidden = !liveNow; $('liveIdle').hidden = !!liveNow || playing();
       if (liveNow) { c.querySelector('img').src = 'https://i.ytimg.com/vi/' + liveNow.id + '/hqdefault_live.jpg'; $('liveTitle').textContent = liveNow.title || ''; }
     }).catch(function () {});
   }
