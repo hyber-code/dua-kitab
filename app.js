@@ -332,9 +332,24 @@
     var st = history.state || {};
     try {
       if (had || (id === 'home' && st.guard)) history.replaceState({ panel: id }, '');
+      else if (!touched) armPending = true;      // Chrome ignores Back steps added before the first touch
       else history.pushState({ panel: id }, '');
     } catch (e) {}
   }
+  /* Android Chrome skips history entries made before the user has touched the page, so the first
+     Back step (main page -> "Close Dua Kitab?") is added at the first touch instead of at opening. */
+  var touched = false, armPending = false;
+  function firstTouch() {
+    if (touched) return; touched = true;
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (t) { document.removeEventListener(t, firstTouch, true); });
+    try {
+      if (armPending && openPanel) history.pushState({ panel: openPanel }, '');
+      else if (deepGuard && !openPanel) history.pushState({ guard: 1 }, '');
+    } catch (e) {}
+    armPending = false;
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (t) { document.addEventListener(t, firstTouch, true); });
+  var deepGuard = false;
   function hidePanel() { if (!openPanel) return; if (openPanel === 'bayans') stopPlayer(); $(openPanel).hidden = true; $('scrim').hidden = true; openPanel = null; }
   function closePanel() {
     if (!openPanel) return;
@@ -640,7 +655,7 @@
     var m = /[?&#]p(?:age)?=(\d+)/.exec(location.href);
     quiet = Date.now() + 500;
     var fromAlert = /[?&]live=1/.test(location.search);
-    try { history.replaceState({ base: 1 }, '', fromAlert ? location.pathname : undefined); if (m) history.pushState({ guard: 1 }, ''); } catch (e) {}
+    try { history.replaceState({ base: 1 }, '', fromAlert ? location.pathname : undefined); if (m) deepGuard = true; } catch (e) {}
     requestAnimationFrame(function () {
       goTo(m ? +m[1] : S.last);
       if (fromAlert) { showHome(); openBayans(); } else if (!m) showHome(); else checkLive();
