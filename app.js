@@ -514,7 +514,65 @@
   $('liveCard').onclick = function () { if (liveNow) play(liveNow.id, null); };
   setInterval(function () { if (!document.hidden) checkLive(); }, 120000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkLive(); });
-  $('hBayans').onclick = function () { showPanel('bayans'); loadBayans(); checkLive(); };
+  function openBayans() { showPanel('bayans'); loadBayans(); checkLive(); refreshNotify(); }
+  $('hBayans').onclick = openBayans;
+
+  /* ---------- live-majlis notifications ---------- */
+  function pushOK() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function keyBytes(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+    var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a;
+  }
+  function notifyUI(on, msg) {
+    $('notifyBtn').innerHTML = on ? '&#128276; Live notifications are on <small>(tap to turn off)</small>' : '&#128276; Notify me when a live majlis starts';
+    $('notifyBtn').classList.toggle('on', !!on);
+    $('notifyTest').hidden = !on;
+    $('notifyMsg').textContent = msg || '';
+  }
+  function pushPost(what, sub) {
+    return fetch('/api/push/' + what, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub.toJSON ? sub.toJSON() : sub) })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
+  }
+  function refreshNotify() {
+    if (!pushOK()) {
+      $('notifyBtn').disabled = true;
+      notifyUI(false, isIos && !standalone ? 'On iPhone: first add the app to your Home Screen (Share, then Add to Home Screen), open it from there, then tap this button.'
+        : 'This phone or browser cannot show notifications.');
+      return;
+    }
+    $('notifyBtn').disabled = false;
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); })
+      .then(function (s) { notifyUI(!!s && Notification.permission === 'granted'); }).catch(function () {});
+  }
+  $('notifyBtn').onclick = function () {
+    var b = this; b.disabled = true;
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) {
+        if (s) return pushPost('unsubscribe', s).catch(function () {}).then(function () { return s.unsubscribe(); })
+          .then(function () { notifyUI(false, 'Live notifications turned off.'); });
+        return Notification.requestPermission().then(function (p) {
+          if (p !== 'granted') { notifyUI(false, 'Notifications are blocked for this app. Allow them in the phone settings, then tap again.'); return; }
+          return fetch('/api/push/key').then(function (r) { return r.json(); }).then(function (k) {
+            if (!k.key) throw new Error('no key');
+            return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(k.key) });
+          }).then(function (s2) { return pushPost('subscribe', s2); })
+            .then(function () { notifyUI(true, 'Done. You will get a notification when a live majlis starts.'); });
+        });
+      });
+    }).catch(function () { notifyUI(false, 'Could not turn on notifications right now. Please try again later.'); })
+      .then(function () { b.disabled = false; });
+  };
+  $('notifyTest').onclick = function () {
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
+      if (!s) throw new Error('none');
+      return pushPost('test', s);
+    }).then(function (j) {
+      $('notifyMsg').textContent = j.ok ? 'Test sent. It should arrive within a few seconds.' : 'The test could not be delivered. Turn notifications off and on again.';
+    }).catch(function () { $('notifyMsg').textContent = 'The test could not be sent. Please try again later.'; });
+  };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
+    if (e.data && e.data.live && D) openBayans();
+  });
 
   /* ---------- install ---------- */
   var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -581,8 +639,12 @@
     Array.prototype.forEach.call($('modeSeg').children, function (b) { b.classList.toggle('on', b.dataset.mode === S.mode); });
     var m = /[?&#]p(?:age)?=(\d+)/.exec(location.href);
     quiet = Date.now() + 500;
-    try { history.replaceState({ base: 1 }, ''); if (m) history.pushState({ guard: 1 }, ''); } catch (e) {}
-    requestAnimationFrame(function () { goTo(m ? +m[1] : S.last); if (!m) showHome(); else checkLive(); });
+    var fromAlert = /[?&]live=1/.test(location.search);
+    try { history.replaceState({ base: 1 }, '', fromAlert ? location.pathname : undefined); if (m) history.pushState({ guard: 1 }, ''); } catch (e) {}
+    requestAnimationFrame(function () {
+      goTo(m ? +m[1] : S.last);
+      if (fromAlert) { showHome(); openBayans(); } else if (!m) showHome(); else checkLive();
+    });
     maybeHint();
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(saveOffline).catch(function () {});

@@ -1,0 +1,98 @@
+/* Live-majlis notifications.
+   /api/push/key          GET  -> the public key phones need to sign up
+   /api/push/subscribe    POST -> save this phone (anonymous push address only)
+   /api/push/unsubscribe  POST -> forget this phone
+   /api/push/test         POST -> send one test notification to this phone only
+   /api/push/tick         GET  -> called every 2 minutes by the "duabook-live-check" Worker:
+                                  if a NEW live majlis has started, notify every phone (40 per call;
+                                  the answer gives "next" until everyone has been sent to).
+   Push messages carry no content; the phone asks /api/live what to show.
+   Needs a KV namespace bound to this Pages project as PUSH (Production and Preview). */
+import { onRequestGet as liveNow } from '../live.js';
+
+const SITE = 'https://duabook.uk';
+const BATCH = 40;   // stay under the free plan's 50 outgoing requests per call
+const enc = new TextEncoder();
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+
+async function vapid(kv) {            // created once, kept in KV, never leaves Cloudflare
+  let v = await kv.get('vapid', 'json');
+  if (v) return v;
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  v = { pub: b64u(await crypto.subtle.exportKey('raw', kp.publicKey)), jwk: await crypto.subtle.exportKey('jwk', kp.privateKey) };
+  await kv.put('vapid', JSON.stringify(v));
+  return v;
+}
+async function jwt(v, aud) {
+  const key = await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const h = b64u(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const c = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: SITE })));
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(h + '.' + c));
+  return h + '.' + c + '.' + b64u(sig);
+}
+async function send(v, endpoint) {
+  const r = await fetch(endpoint, {
+    method: 'POST',
+    headers: { TTL: '3600', Urgency: 'high', 'Content-Length': '0',
+               Authorization: 'vapid t=' + (await jwt(v, new URL(endpoint).origin)) + ', k=' + v.pub }
+  });
+  return r.status;
+}
+const idOf = async (e) => 'sub:' + b64u(await crypto.subtle.digest('SHA-256', enc.encode(e)));
+function okEndpoint(e) {
+  try { const u = new URL(e); return u.protocol === 'https:' && e.length < 1000; } catch (x) { return false; }
+}
+
+async function sendPage(kv, cursor) {  // one batch of phones; returns the next cursor or null
+  const v = await vapid(kv);
+  const page = await kv.list({ prefix: 'sub:', cursor: cursor || undefined, limit: BATCH });
+  let sent = 0, gone = 0;
+  await Promise.all(page.keys.map(async (k) => {
+    const e = k.metadata && k.metadata.e;
+    if (!e) return;
+    const st = await send(v, e).catch(() => 0);
+    if (st === 404 || st === 410) { await kv.delete(k.name); gone++; }   // phone unsubscribed or app removed
+    else if (st >= 200 && st < 300) sent++;
+  }));
+  const next = page.list_complete ? null : page.cursor;
+  if (next) await kv.put('next', next); else await kv.delete('next');
+  return { sent, gone, next };
+}
+
+export async function onRequest(ctx) {
+  const kv = ctx.env.PUSH;
+  const req = ctx.request;
+  const path = [].concat(ctx.params.path || []).join('/');
+  if (!kv) return json({ error: 'Notifications are not set up yet.' }, 503);
+
+  if (path === 'key') return json({ key: (await vapid(kv)).pub });
+
+  if (path === 'subscribe' || path === 'unsubscribe' || path === 'test') {
+    if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
+    let b = null; try { b = await req.json(); } catch (x) {}
+    const e = b && b.endpoint;
+    if (!okEndpoint(e)) return json({ error: 'bad endpoint' }, 400);
+    const id = await idOf(e);
+    if (path === 'subscribe') { await kv.put(id, '1', { metadata: { e } }); return json({ ok: true }); }
+    if (path === 'unsubscribe') { await kv.delete(id); return json({ ok: true }); }
+    if (!(await kv.get(id))) return json({ error: 'not subscribed' }, 404);   // test: only to a known phone
+    const st = await send(await vapid(kv), e).catch(() => 0);
+    if (st === 404 || st === 410) await kv.delete(id);
+    return json({ ok: st >= 200 && st < 300, status: st });
+  }
+
+  if (path === 'tick') {
+    const cursor = new URL(req.url).searchParams.get('cursor');
+    if (cursor) {                                   // continuing a send-out: only the expected next page
+      if (cursor !== (await kv.get('next'))) return json({ error: 'stale' }, 409);
+      return json(await sendPage(kv, cursor));
+    }
+    const live = await (await liveNow({ request: req, waitUntil: (p) => ctx.waitUntil(p) })).json().catch(() => ({}));
+    if (!live.live) return json({ live: false });
+    if ((await kv.get('notified')) === live.id) return json({ live: true, already: true });
+    await kv.put('notified', live.id);              // mark first, so the next tick does not send twice
+    return json(Object.assign({ live: true, id: live.id }, await sendPage(kv, null)));
+  }
+  return json({ error: 'not found' }, 404);
+}

@@ -1,8 +1,8 @@
 /* Dua Kitab service worker: makes the app work offline.
    Page images: saved once, then always read from the phone.
    App files: fresh copy when online, saved copy when offline. */
-var SHELL = 'shell-v9';
-var SHELL_FILES = ['./', 'index.html', 'style.css?v=9', 'app.js?v=9', 'data.json', 'manifest.webmanifest',
+var SHELL = 'shell-v10';
+var SHELL_FILES = ['./', 'index.html', 'style.css?v=10', 'app.js?v=10', 'data.json', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/qr.svg'];
 
 self.addEventListener('install', function (e) {
@@ -46,4 +46,25 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(/\/pages\/e\d+\//.test(req.url) ? pageImage(req) : appFile(req));
+});
+
+/* Live-majlis notifications: the push carries no content, so ask the site what is on. */
+self.addEventListener('push', function (e) {
+  e.waitUntil(fetch('/api/live', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return {}; })
+    .then(function (j) {
+      var live = j && j.live;
+      return self.registration.showNotification(live ? 'Live majlis has started' : 'Dua Kitab notifications are working', {
+        body: live ? (j.title || 'Imani Majalis is live now.') + ' Tap to watch.' : 'You will get a notification like this when a live majlis starts.',
+        icon: 'icons/icon-192.png', tag: 'live', renotify: true, data: { url: '/?live=1' }
+      });
+    }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) {
+      if (cs[i].url.indexOf(self.location.origin) === 0 && 'focus' in cs[i]) { cs[i].postMessage({ live: 1 }); return cs[i].focus(); }
+    }
+    return self.clients.openWindow('/?live=1');
+  }));
 });

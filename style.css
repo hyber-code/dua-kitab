@@ -174,3 +174,16 @@ html.dark .live-card{background:#2a1515;color:#ececec}
 .live-idle span span{display:block;font-size:14px;margin-top:2px}
 #bayans .list-h{margin:18px 16px 0}
 #bayanMsg{padding-top:4px;padding-bottom:4px}
+
+/* notifications + YouTube subscribe */
+.notify-box{margin:10px 12px 0}
+.notify-btn{display:block;width:100%;padding:12px 14px;border-radius:12px;background:var(--green2);color:#fff;font-weight:600;font-size:15px;text-align:left}
+.notify-btn.on{background:var(--line);color:var(--text)}
+.notify-btn small{font-weight:400;color:var(--muted)}
+.notify-btn:disabled{opacity:.6}
+.notify-box .small{margin:6px 2px 0}
+.link-btn{color:var(--green2);text-decoration:underline;font-size:14px;padding:6px 2px}
+html.dark .link-btn{color:#86efac}
+.ytsub{display:block;margin:6px 16px 10px;padding:12px;border-radius:10px;border:2px solid #b91c1c;color:#b91c1c;text-align:center;text-decoration:none;font-weight:700}
+.ytsub span{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:2px}
+html.dark .ytsub{color:#fca5a5;border-color:#fca5a5}
