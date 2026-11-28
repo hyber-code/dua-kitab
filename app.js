@@ -16,10 +16,10 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var WHATS_NEW = [
-    { v: 12, items: ['Get a notification when a live majlis starts: open Bayans and tap "Notify me".',
-                     'Watch the live majlis and recorded bayans inside the app.',
-                     'Back now returns to the main page.'],
+  var APP_VERSION = '1.2', APP_DATE = '28 Nov 2026';   // raise with every update people should know about
+  var WHATS_NEW = [   // v: internal order number; ver: the version people see. Only notable changes.
+    { v: 12, ver: '1.2', items: ['Get a notification when a live majlis starts: open Bayans and tap "Notify me".',
+                                 'Watch the live majlis and recorded bayans inside the app.'],
       go: { label: 'Open Bayans', panel: 'bayans' } }
   ];
   var SEEN_KEY = 'duakitab.seen';
@@ -420,6 +420,7 @@
       e.items.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; list.appendChild(li); });
       if (!go && e.go) go = e.go;
     });
+    $('newTitle').textContent = "What's new in version " + APP_VERSION;
     $('newGo').hidden = !go; if (go) { $('newGo').textContent = go.label; $('newGo').dataset.panel = go.panel; }
     $('newDlg').hidden = false; $('scrim').hidden = false;      // over the main page, no history entry
   }
@@ -676,7 +677,8 @@
     if (/[?&]zones=1/.test(location.search)) document.body.classList.add('zones-debug');
     $('tot').textContent = D.pages; $('gotoMax').textContent = D.pages; $('gotoInput').max = D.pages;
     $('coverImg').src = pageSrc(1);
-    $('editionInfo').textContent = 'Edition ' + D.edition + ', ' + D.editionDate + '.';
+    $('editionInfo').textContent = 'App version ' + APP_VERSION + ' (' + APP_DATE + '). Book edition ' + D.edition + ' (' +
+      new Date(D.editionDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ').';
     applyTheme();
     buildPages();
     reader.classList.toggle('paged', S.mode === 'paged');
