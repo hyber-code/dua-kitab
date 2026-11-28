@@ -187,3 +187,8 @@ html.dark .link-btn{color:#86efac}
 .ytsub{display:block;margin:6px 16px 10px;padding:12px;border-radius:10px;border:2px solid #b91c1c;color:#b91c1c;text-align:center;text-decoration:none;font-weight:700}
 .ytsub span{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:2px}
 html.dark .ytsub{color:#fca5a5;border-color:#fca5a5}
+
+/* what's new */
+.new-list{margin:6px 0 4px;padding-left:20px;line-height:1.45}
+.new-list li{margin:8px 0}
+#newDlg,#exitDlg{box-shadow:0 0 0 100vmax rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.35)}

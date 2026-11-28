@@ -4,6 +4,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var KEY = 'duakitab.v1';
   var D = null;            // book data (data.json)
+  var newUser = false;     // true on the very first visit (no saved reading state)
   var S = null;            // saved reader state
   var reader = $('reader');
   var pages = [];          // .pg elements, index 0 = page 1
@@ -12,11 +13,22 @@
   var deferredInstall = null;
   var openPanel = null;
   var SITE = 'https://duabook.uk/';
+  /* What's new: add one entry (with a higher number) whenever an update is published.
+     People who already used the app see the entries newer than the last one they saw, once.
+     First-time visitors see nothing. Optional "go": a button that opens a screen. */
+  var WHATS_NEW = [
+    { v: 12, items: ['Get a notification when a live majlis starts: open Bayans and tap "Notify me".',
+                     'Watch the live majlis and recorded bayans inside the app.',
+                     'Back now returns to the main page.'],
+      go: { label: 'Open Bayans', panel: 'bayans' } }
+  ];
+  var SEEN_KEY = 'duakitab.seen';
 
   /* ---------- saved state ---------- */
   function loadState() {
     var s = null;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    newUser = !s;
     if (!s || typeof s !== 'object') s = {};
     return {
       edition: s.edition || D.edition,
@@ -363,6 +375,7 @@
     try { history.replaceState({ guard: 1 }, ''); } catch (e) {}
   }
   window.addEventListener('popstate', function () {
+    if (!$('newDlg').hidden) closeNew();
     if (closing) { closing = false; return; }
     if (!D || leaving) return;
     if (openPanel === 'home') {               // Back on the main page: ask before closing (no new history entry)
@@ -397,6 +410,22 @@
     if (!v || v < 1 || v > D.pages) { toast('Enter a page from 1 to ' + D.pages); return; }
     closePanel(); goTo(v, true);
   };
+  function whatsNew(isNewUser) {
+    var latest = WHATS_NEW.reduce(function (m, e) { return Math.max(m, e.v); }, 0);
+    var seen = +(localStorage.getItem(SEEN_KEY) || 0);
+    try { localStorage.setItem(SEEN_KEY, String(latest)); } catch (e) {}
+    if (isNewUser || seen >= latest) return;
+    var list = $('newList'); list.textContent = ''; var go = null;
+    WHATS_NEW.filter(function (e) { return e.v > seen; }).sort(function (a, b) { return b.v - a.v; }).forEach(function (e) {
+      e.items.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; list.appendChild(li); });
+      if (!go && e.go) go = e.go;
+    });
+    $('newGo').hidden = !go; if (go) { $('newGo').textContent = go.label; $('newGo').dataset.panel = go.panel; }
+    $('newDlg').hidden = false; $('scrim').hidden = false;      // over the main page, no history entry
+  }
+  function closeNew() { $('newDlg').hidden = true; if (!openPanel) $('scrim').hidden = true; }
+  $('newOk').onclick = closeNew;
+  $('newGo').onclick = function () { closeNew(); if (this.dataset.panel === 'bayans') openBayans(); };
   function showHome() {
     $('tBook1Sub').textContent = cur > 1 ? 'Continue at page ' + cur : 'Open the book';
     showPanel('home');
@@ -659,6 +688,7 @@
     requestAnimationFrame(function () {
       goTo(m ? +m[1] : S.last);
       if (fromAlert) { showHome(); openBayans(); } else if (!m) showHome(); else checkLive();
+      if (!fromAlert && !m) setTimeout(function () { whatsNew(newUser); }, 600);   // shared links and alerts: wait for a normal open
     });
     maybeHint();
     if ('serviceWorker' in navigator) {

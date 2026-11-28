@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dua Kitab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 
@@ -154,6 +154,15 @@
   </div>
 </section>
 
+<!-- What's new (shown once after an update) -->
+<section id="newDlg" class="dialog" hidden>
+  <div>
+    <h2>What's new</h2>
+    <ul id="newList" class="new-list"></ul>
+    <div class="row"><button id="newOk">OK</button><button id="newGo" class="primary" hidden></button></div>
+  </div>
+</section>
+
 <!-- Close the app? -->
 <section id="exitDlg" class="dialog" hidden>
   <div>
@@ -201,6 +210,6 @@
 <div id="toast" hidden></div>
 <div id="scrim" hidden></div>
 
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
