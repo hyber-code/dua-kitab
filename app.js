@@ -610,7 +610,9 @@
   $('notifyTest').onclick = function () {
     navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
       if (!s) throw new Error('none');
-      return pushPost('test', s);
+      // tell this phone's offline helper that the next alert is our test (works even if the server copy is slow)
+      return caches.open('flags').then(function (c) { return c.put('/__test-pending', new Response(String(Date.now()))); })
+        .catch(function () {}).then(function () { return pushPost('test', s); });
     }).then(function (j) {
       $('notifyMsg').textContent = j.ok ? 'Test sent. It should arrive within a few seconds.' : 'The test could not be delivered. Turn notifications off and on again.';
     }).catch(function () { $('notifyMsg').textContent = 'The test could not be sent. Please try again later.'; });

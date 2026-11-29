@@ -1,8 +1,8 @@
 /* Dua Kitab service worker: makes the app work offline.
    Page images: saved once, then always read from the phone.
    App files: fresh copy when online, saved copy when offline. */
-var SHELL = 'shell-v14';
-var SHELL_FILES = ['./', 'index.html', 'style.css?v=13', 'app.js?v=13', 'data.json', 'manifest.webmanifest',
+var SHELL = 'shell-v15';
+var SHELL_FILES = ['./', 'index.html', 'style.css?v=14', 'app.js?v=14', 'data.json', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/qr.svg'];
 
 self.addEventListener('install', function (e) {
@@ -50,9 +50,18 @@ self.addEventListener('fetch', function (e) {
 
 /* Live-majlis notifications: the push carries no content, so ask the site what is on. */
 self.addEventListener('push', function (e) {
-  e.waitUntil(self.registration.pushManager.getSubscription().then(function (sub) {
+  var localTest = caches.open('flags').then(function (c) {
+    return c.match('/__test-pending').then(function (r) {
+      if (!r) return false;
+      return r.text().then(function (t) { c.delete('/__test-pending'); return Date.now() - Number(t) < 120000; });
+    });
+  }).catch(function () { return false; });
+  e.waitUntil(localTest.then(function (isTest) {
+    if (isTest) return { kind: 'test' };
+    return self.registration.pushManager.getSubscription().then(function (sub) {
     return fetch('/api/push/message', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ endpoint: sub ? sub.endpoint : '' }) }).then(function (r) { return r.json(); });
+    });
   }).catch(function () { return { kind: 'live' }; }).then(function (m) {
     var live = m && m.kind === 'live';
     return self.registration.showNotification(live ? 'Live majlis has started' : 'Dua Kitab notifications are working', {
