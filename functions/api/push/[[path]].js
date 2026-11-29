@@ -47,15 +47,17 @@ function okEndpoint(e) {
 async function sendPage(kv, cursor) {  // one batch of phones; returns the next cursor or null
   const v = await vapid(kv);
   const page = await kv.list({ prefix: 'sub:', cursor: cursor || undefined, limit: BATCH });
-  let sent = 0, gone = 0;
+  let sent = 0, gone = 0; const codes = {};
   await Promise.all(page.keys.map(async (k) => {
     const e = k.metadata && k.metadata.e;
     if (!e) return;
     const st = await send(v, e).catch(() => 0);
+    codes[st] = (codes[st] || 0) + 1;
     if (st === 404 || st === 410) { await kv.delete(k.name); gone++; }   // phone unsubscribed or app removed
     else if (st >= 200 && st < 300) sent++;
   }));
   const next = page.list_complete ? null : page.cursor;
+  await kv.put('lastsend', JSON.stringify({ at: new Date().toISOString(), phones: page.keys.length, sent, gone, codes }));
   if (next) await kv.put('next', next); else await kv.delete('next');
   return { sent, gone, next };
 }
@@ -67,6 +69,11 @@ export async function onRequest(ctx) {
   if (!kv) return json({ error: 'Notifications are not set up yet.' }, 503);
 
   if (path === 'key') return json({ key: (await vapid(kv)).pub });
+  if (path === 'stats') {               // counts and answer codes only, no phone addresses
+    let n = 0, cursor; const hosts = {};
+    do { const p = await kv.list({ prefix: 'sub:', cursor }); p.keys.forEach((k) => { n++; const h = k.metadata && k.metadata.e ? new URL(k.metadata.e).host : '?'; hosts[h] = (hosts[h] || 0) + 1; }); cursor = p.list_complete ? null : p.cursor; } while (cursor);
+    return json({ phones: n, hosts, notified: await kv.get('notified'), lastsend: await kv.get('lastsend', 'json'), lasttest: await kv.get('lasttest', 'json') });
+  }
 
   if (path === 'subscribe' || path === 'unsubscribe' || path === 'test') {
     if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
@@ -77,7 +84,14 @@ export async function onRequest(ctx) {
     if (path === 'subscribe') { await kv.put(id, '1', { metadata: { e } }); return json({ ok: true }); }
     if (path === 'unsubscribe') { await kv.delete(id); return json({ ok: true }); }
     if (!(await kv.get(id))) return json({ error: 'not subscribed' }, 404);   // test: only to a known phone
-    const st = await send(await vapid(kv), e).catch(() => 0);
+    let st = 0, detail = '';
+    try {
+      const v = await vapid(kv);
+      const r = await fetch(e, { method: 'POST', headers: { TTL: '3600', Urgency: 'high', 'Content-Length': '0',
+        Authorization: 'vapid t=' + (await jwt(v, new URL(e).origin)) + ', k=' + v.pub } });
+      st = r.status; detail = (await r.text()).slice(0, 300);
+    } catch (x) { detail = String(x).slice(0, 300); }
+    await kv.put('lasttest', JSON.stringify({ at: new Date().toISOString(), host: new URL(e).host, status: st, detail }));
     if (st === 404 || st === 410) await kv.delete(id);
     return json({ ok: st >= 200 && st < 300, status: st });
   }
