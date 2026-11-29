@@ -1,7 +1,7 @@
 /* Dua Kitab service worker: makes the app work offline.
    Page images: saved once, then always read from the phone.
    App files: fresh copy when online, saved copy when offline. */
-var SHELL = 'shell-v13';
+var SHELL = 'shell-v14';
 var SHELL_FILES = ['./', 'index.html', 'style.css?v=13', 'app.js?v=13', 'data.json', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/qr.svg'];
 
@@ -50,14 +50,16 @@ self.addEventListener('fetch', function (e) {
 
 /* Live-majlis notifications: the push carries no content, so ask the site what is on. */
 self.addEventListener('push', function (e) {
-  e.waitUntil(fetch('/api/live', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return {}; })
-    .then(function (j) {
-      var live = j && j.live;
-      return self.registration.showNotification(live ? 'Live majlis has started' : 'Dua Kitab notifications are working', {
-        body: live ? (j.title || 'Imani Majalis is live now.') + ' Tap to watch.' : 'You will get a notification like this when a live majlis starts.',
-        icon: 'icons/icon-192.png', tag: 'live', renotify: true, data: { url: '/?live=1' }
-      });
-    }));
+  e.waitUntil(self.registration.pushManager.getSubscription().then(function (sub) {
+    return fetch('/api/push/message', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ endpoint: sub ? sub.endpoint : '' }) }).then(function (r) { return r.json(); });
+  }).catch(function () { return { kind: 'live' }; }).then(function (m) {
+    var live = m && m.kind === 'live';
+    return self.registration.showNotification(live ? 'Live majlis has started' : 'Dua Kitab notifications are working', {
+      body: live ? (m.title ? m.title + '. ' : 'Imani Majalis is live now. ') + 'Tap to watch.' : 'You will get a notification like this when a live majlis starts.',
+      icon: 'icons/icon-192.png', tag: 'live', renotify: true, data: { url: '/?live=1' }
+    });
+  }));
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();

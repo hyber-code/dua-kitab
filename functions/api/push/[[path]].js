@@ -11,6 +11,7 @@
 import { onRequestGet as liveNow } from '../live.js';
 
 const SITE = 'https://duabook.uk';
+const ADMIN_HASH = '80f7d8a5b7779ac9f2ced015278600fcf4fa2c7cfee556f168837ceb8a81d3f4';   // sha256 of the owner's private reset code (kept off GitHub)
 const BATCH = 40;   // stay under the free plan's 50 outgoing requests per call
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -69,6 +70,22 @@ export async function onRequest(ctx) {
   if (!kv) return json({ error: 'Notifications are not set up yet.' }, 503);
 
   if (path === 'key') return json({ key: (await vapid(kv)).pub });
+  if (path === 'message') {             // what the phone should show for the alert it just got
+    let b = null; try { b = await req.json(); } catch (x) {}
+    if (b && okEndpoint(b.endpoint)) {
+      const id = (await idOf(b.endpoint)).slice(4);
+      if (await kv.get('test:' + id)) { await kv.delete('test:' + id); return json({ kind: 'test' }); }
+    }
+    const m = await kv.get('msg', 'json');
+    return json(m && Date.now() - Date.parse(m.at) < 6 * 3600e3 ? m : { kind: 'test' });
+  }
+  if (path === 'reset') {               // owner only: allow the current live majlis to be announced again
+    const code = new URL(req.url).searchParams.get('code') || '';
+    const h = b64u(await crypto.subtle.digest('SHA-256', enc.encode(code)));
+    const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(code)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    if (hex !== ADMIN_HASH) return json({ error: 'no' }, 403);
+    await kv.delete('notified'); return json({ ok: true });
+  }
   if (path === 'stats') {               // counts and answer codes only, no phone addresses
     let n = 0, cursor; const hosts = {};
     do { const p = await kv.list({ prefix: 'sub:', cursor }); p.keys.forEach((k) => { n++; const h = k.metadata && k.metadata.e ? new URL(k.metadata.e).host : '?'; hosts[h] = (hosts[h] || 0) + 1; }); cursor = p.list_complete ? null : p.cursor; } while (cursor);
@@ -84,6 +101,7 @@ export async function onRequest(ctx) {
     if (path === 'subscribe') { await kv.put(id, '1', { metadata: { e } }); return json({ ok: true }); }
     if (path === 'unsubscribe') { await kv.delete(id); return json({ ok: true }); }
     if (!(await kv.get(id))) return json({ error: 'not subscribed' }, 404);   // test: only to a known phone
+    await kv.put('test:' + id.slice(4), '1', { expirationTtl: 300 });
     let st = 0, detail = '';
     try {
       const v = await vapid(kv);
@@ -106,6 +124,7 @@ export async function onRequest(ctx) {
     if (!live.live) return json({ live: false });
     if ((await kv.get('notified')) === live.id) return json({ live: true, already: true });
     await kv.put('notified', live.id);              // mark first, so the next tick does not send twice
+    await kv.put('msg', JSON.stringify({ kind: 'live', id: live.id, title: live.title || '', at: new Date().toISOString() }));
     return json(Object.assign({ live: true, id: live.id }, await sendPage(kv, null)));
   }
   return json({ error: 'not found' }, 404);
