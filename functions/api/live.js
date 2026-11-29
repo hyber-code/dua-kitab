@@ -1,27 +1,52 @@
 /* Cloudflare Pages Function: /api/live
-   Tells the app whether the madrasa YouTube channel is streaming live right now.
-   Reads the channel's public /live page: while live it points to the live video and says "isLive":true.
-   Cached at Cloudflare for 60 seconds. */
+   Is the madrasa YouTube channel live right now? Tries several public YouTube pages, because
+   YouTube sometimes serves Cloudflare a consent or robot-check page instead of the normal one.
+   Cached at Cloudflare for 60 seconds. ?debug=1 shows what each method saw (not cached). */
 const CHANNEL = 'UCbBs6iPrkkGAyxF1opkvJfQ';
+const HDRS = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
+               'accept-language': 'en-GB,en;q=0.8', 'cookie': 'SOCS=CAI; CONSENT=YES+1' };
+const dec = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+
+async function get(url) {
+  const r = await fetch(url, { headers: HDRS, redirect: 'follow' });
+  return { status: r.status, url: r.url, html: await r.text() };
+}
+function liveFromPage(html) {
+  const canon = /<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/.exec(html);
+  if (canon && /"isLive"\s*:\s*true|"isLiveNow"\s*:\s*true/.test(html)) return canon[1];
+  return null;
+}
+function titleOf(html) {
+  const t = /<meta name="title" content="([^"]*)"/.exec(html) || /<title>([^<]*)<\/title>/.exec(html);
+  return t ? dec(t[1]).replace(/ - YouTube$/, '') : 'Live now';
+}
 
 export async function onRequestGet(context) {
+  const debug = new URL(context.request.url).searchParams.has('debug');
   const cache = caches.default;
   const key = new Request(new URL('/api/live', context.request.url).toString());
-  const hit = await cache.match(key);
-  if (hit) return hit;
+  if (!debug) { const hit = await cache.match(key); if (hit) return hit; }
+  const seen = [];
   let body = { live: false };
   try {
-    const r = await fetch('https://www.youtube.com/channel/' + CHANNEL + '/live', {
-      headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130 Safari/537.36',
-                 'accept-language': 'en-GB,en;q=0.8', 'cookie': 'SOCS=CAI; CONSENT=YES+1' }
-    });
-    const html = await r.text();
-    const canon = /<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/.exec(html);
-    if (canon && html.indexOf('"isLive":true') >= 0) {
-      const t = /<meta name="title" content="([^"]*)"/.exec(html);
-      body = { live: true, id: canon[1], title: t ? t[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'") : 'Live now' };
+    // 1. channel /live page
+    const a = await get('https://www.youtube.com/channel/' + CHANNEL + '/live');
+    seen.push({ m: 'live-page', status: a.status, url: a.url, len: a.html.length, consent: /consent\.youtube|before you continue/i.test(a.html), robot: /not a robot|unusual traffic/i.test(a.html) });
+    let id = liveFromPage(a.html), html = a.html;
+    // 2. newest video from the public feed, then its watch page
+    if (!id) {
+      const f = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + CHANNEL);
+      const ids = [...(await f.text()).matchAll(/<yt:videoId>([\w-]{11})<\/yt:videoId>/g)].map((x) => x[1]).slice(0, 2);
+      for (const v of ids) {
+        const w = await get('https://www.youtube.com/watch?v=' + v);
+        const isLive = /"isLiveNow"\s*:\s*true|"isLive"\s*:\s*true/.test(w.html);
+        seen.push({ m: 'watch ' + v, status: w.status, len: w.html.length, isLive });
+        if (isLive) { id = v; html = w.html; break; }
+      }
     }
-  } catch (e) { body = { live: false, error: true }; }
+    if (id) body = { live: true, id, title: titleOf(html) };
+  } catch (e) { body = { live: false, error: true }; seen.push({ err: String(e) }); }
+  if (debug) return new Response(JSON.stringify({ body, seen }, null, 1), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } });
   if (!body.error) context.waitUntil(cache.put(key, res.clone()));
   return res;
