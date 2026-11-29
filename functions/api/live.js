@@ -47,6 +47,18 @@ export async function onRequestGet(context) {
       }
     }
     if (id) body = { live: true, id, title: feedTitle || titleOf(html) };
+    // Steady answer: YouTube sometimes hands Cloudflare a page without the live marker. Once a stream
+    // has been seen live, keep saying live for 6 minutes after the last sighting.
+    const kv = context.env && context.env.PUSH;
+    if (kv) {
+      const hint = await kv.get('livehint', 'json');
+      if (body.live) {
+        if (!hint || hint.id !== body.id || Date.now() - Date.parse(hint.at) > 3 * 60e3)
+          await kv.put('livehint', JSON.stringify({ id: body.id, title: body.title, at: new Date().toISOString() }));
+      } else if (hint && Date.now() - Date.parse(hint.at) < 6 * 60e3) {
+        body = { live: true, id: hint.id, title: hint.title, held: true };
+      }
+    }
   } catch (e) { body = { live: false, error: true }; seen.push({ err: String(e) }); }
   if (debug) return new Response(JSON.stringify({ body, seen }, null, 1), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } });
