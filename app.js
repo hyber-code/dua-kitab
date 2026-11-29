@@ -617,6 +617,14 @@
       $('notifyMsg').textContent = j.ok ? 'Test sent. It should arrive within a few seconds.' : 'The test could not be delivered. Turn notifications off and on again.';
     }).catch(function () { $('notifyMsg').textContent = 'The test could not be sent. Please try again later.'; });
   };
+  /* Opening the app clears its old notifications and the number on the app icon (this phone only). */
+  function clearAlerts() {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(function (r) { return r.getNotifications ? r.getNotifications() : []; })
+      .then(function (ns) { ns.forEach(function (n) { n.close(); }); }).catch(function () {});
+    if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function () {});
+  }
+  clearAlerts();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) clearAlerts(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
     if (e.data && e.data.live && D) openBayans();
   });
