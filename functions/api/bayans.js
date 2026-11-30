@@ -12,9 +12,26 @@ function tag(block, name) {
   return m ? decode(m[1].trim()) : '';
 }
 
+/* YouTube orders the feed by when each entry was CREATED; live majlis entries are often created in advance,
+   so they come out in the wrong order with the wrong date. Titles usually carry the broadcast date
+   ("30 Nov 2026", "November 17, 2026", "Nov 21st 2026"); use it when present. */
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+function titleDate(t) {
+  let m = /(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(\d{4})/i.exec(t);
+  let d, mo, y;
+  if (m) { d = +m[1]; mo = MONTHS[m[2].toLowerCase()]; y = +m[3]; }
+  else {
+    m = /(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\s*,?\s*(\d{4})/i.exec(t);
+    if (!m) return null;
+    mo = MONTHS[m[1].toLowerCase()]; d = +m[2]; y = +m[3];
+  }
+  if (d < 1 || d > 31 || y < 2000 || y > 2100) return null;
+  return new Date(Date.UTC(y, mo, d, 12)).toISOString();
+}
+
 export async function onRequestGet(context) {
   const cache = caches.default;
-  const key = new Request(new URL('/api/bayans', context.request.url).toString());
+  const key = new Request(new URL('/api/bayans?v=2', context.request.url).toString());
   const hit = await cache.match(key);
   if (hit) return hit;
 
@@ -25,8 +42,10 @@ export async function onRequestGet(context) {
     const xml = await r.text();
     const videos = xml.split('<entry>').slice(1).map(function (e) {
       const id = tag(e, 'yt:videoId');
-      return { id: id, title: tag(e, 'title'), published: tag(e, 'published'), thumb: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' };
-    }).filter(function (v) { return /^[\w-]{11}$/.test(v.id); });
+      const title = tag(e, 'title'), created = tag(e, 'published');
+      return { id: id, title: title, published: titleDate(title) || created, created: created, thumb: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' };
+    }).filter(function (v) { return /^[\w-]{11}$/.test(v.id); })
+      .sort(function (a, b) { return (b.published.localeCompare(a.published)) || b.created.localeCompare(a.created); });
     res = new Response(JSON.stringify({ channel: 'https://www.youtube.com/channel/' + CHANNEL, updated: new Date().toISOString(), videos: videos }), {
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=900' }
     });
