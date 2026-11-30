@@ -29,21 +29,28 @@ export async function onRequestGet(context) {
   const seen = [];
   let body = { live: false };
   try {
-    // 1. channel /live page
-    const a = await get('https://www.youtube.com/channel/' + CHANNEL + '/live');
-    seen.push({ m: 'live-page', status: a.status, url: a.url, len: a.html.length, consent: /consent\.youtube|before you continue/i.test(a.html), robot: /not a robot|unusual traffic/i.test(a.html) });
-    let id = liveFromPage(a.html), html = a.html, feedTitle = '';
+    // 1. channel /live page (YouTube hides the marker on some fetches, so try up to 3 times)
+    let id = null, html = '', feedTitle = '';
+    for (let n = 0; n < 3 && !id; n++) {
+      const a = await get('https://www.youtube.com/channel/' + CHANNEL + '/live');
+      seen.push({ m: 'live-page', status: a.status, len: a.html.length, consent: /consent\.youtube|before you continue/i.test(a.html), robot: /not a robot|unusual traffic/i.test(a.html) });
+      id = liveFromPage(a.html); html = a.html;
+      if (!/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch/.test(a.html)) break;   // not pointing at a video: really not live
+    }
     // 2. newest video from the public feed, then its watch page
     if (!id) {
       const f = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + CHANNEL);
       const feed = await f.text();
       const entries = feed.split('<entry>').slice(1, 3).map((e) => ({ v: (/<yt:videoId>([\w-]{11})</.exec(e) || [])[1], t: dec((/<title>([^<]*)<\/title>/.exec(e) || [, ''])[1]) }));
       const ids = entries.map((e) => e.v).filter(Boolean);
-      for (const v of ids) {
-        const w = await get('https://www.youtube.com/watch?v=' + v);
-        const isLive = /"isLiveNow"\s*:\s*true|"isLive"\s*:\s*true/.test(w.html);
-        seen.push({ m: 'watch ' + v, status: w.status, len: w.html.length, isLive });
-        if (isLive) { id = v; html = w.html; feedTitle = (entries.find((e) => e.v === v) || {}).t; break; }
+      outer: for (const v of ids) {
+        for (let n = 0; n < 2; n++) {
+          const w = await get('https://www.youtube.com/watch?v=' + v);
+          const isLive = /"isLiveNow"\s*:\s*true|"isLive"\s*:\s*true/.test(w.html);
+          seen.push({ m: 'watch ' + v, status: w.status, len: w.html.length, isLive });
+          if (isLive) { id = v; html = w.html; feedTitle = (entries.find((e) => e.v === v) || {}).t; break outer; }
+          if (/"isLiveContent"\s*:\s*false/.test(w.html)) break;   // an ordinary upload: no point retrying
+        }
       }
     }
     if (id) body = { live: true, id, title: feedTitle || titleOf(html) };
@@ -61,7 +68,8 @@ export async function onRequestGet(context) {
     }
   } catch (e) { body = { live: false, error: true }; seen.push({ err: String(e) }); }
   if (debug) return new Response(JSON.stringify({ body, seen }, null, 1), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-  const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } });
+  const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'public, max-age=' + (body.live ? 60 : 20) } });   // a "not live" answer is kept only briefly
   if (!body.error) context.waitUntil(cache.put(key, res.clone()));
   return res;
 }
