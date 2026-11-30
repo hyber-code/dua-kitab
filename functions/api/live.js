@@ -35,7 +35,6 @@ export async function onRequestGet(context) {
       const a = await get('https://www.youtube.com/channel/' + CHANNEL + '/live');
       seen.push({ m: 'live-page', status: a.status, len: a.html.length, consent: /consent\.youtube|before you continue/i.test(a.html), robot: /not a robot|unusual traffic/i.test(a.html) });
       id = liveFromPage(a.html); html = a.html;
-      if (!/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch/.test(a.html)) break;   // not pointing at a video: really not live
     }
     // 2. newest video from the public feed, then its watch page
     if (!id) {
