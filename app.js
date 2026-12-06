@@ -413,25 +413,51 @@
     lastTap = now; lastX = e.clientX; lastY = e.clientY;
     document.body.classList.toggle('bars-off');
   });
-  /* Double-tap: zoom the page in (about twice the size) around the tapped spot, and out again. */
-  var lastTap = 0, lastX = 0, lastY = 0, zoomHinted = false;
-  function toggleZoom(e) {
-    var pg = e.target.closest('.pg'); if (!pg) return;
+  /* Zoom. Double-tap jumps between normal and double size; a two-finger pinch sets any size from normal to 3x.
+     The page is really made larger (not the phone's own zoom), so the bars stay put and text stays sharp. */
+  var lastTap = 0, lastX = 0, lastY = 0, zoomHinted = false, Z = 1;
+  function setZoom(z, cx, cy, pg) {
+    z = Math.max(1, Math.min(3, z)); if (z < 1.1) z = 1;
     var sheet = pg.querySelector('.sheet'), r = sheet.getBoundingClientRect();
-    var fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
-    var on = reader.classList.toggle('zoom');
+    var fx = (cx - r.left) / r.width, fy = (cy - r.top) / r.height;
+    Z = z; reader.style.setProperty('--z', z);
+    var on = z > 1; reader.classList.toggle('zoom', on);
     quiet = Date.now() + 600;
     var box = S.mode === 'paged' ? pg : reader;
     if (!on && S.mode === 'paged') { pg.scrollLeft = 0; pg.scrollTop = 0; }
     requestAnimationFrame(function () {
       var r2 = sheet.getBoundingClientRect();
-      box.scrollLeft += r2.left + fx * r2.width - e.clientX;
-      box.scrollTop += r2.top + fy * r2.height - e.clientY;
+      box.scrollLeft += r2.left + fx * r2.width - cx;
+      box.scrollTop += r2.top + fy * r2.height - cy;
       if (!on && S.mode !== 'paged') reader.scrollLeft = 0;
       setTimeout(function () { var p = computeCur(); if (p !== cur && S.mode !== 'paged') setCur(p); }, 650);
     });
-    if (on && !zoomHinted) { zoomHinted = true; toast('Zoomed in. Double-tap again to zoom out.'); }
+    if (on && !zoomHinted) { zoomHinted = true; toast('Zoomed in. Double-tap or pinch to zoom out.'); }
   }
+  function toggleZoom(e) {
+    var pg = e.target.closest('.pg'); if (!pg) return;
+    setZoom(Z > 1 ? 1 : 2, e.clientX, e.clientY, pg);
+  }
+  var pinch = null;
+  function spread(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy); }
+  reader.addEventListener('touchstart', function (e) {
+    if (e.touches.length === 2 && !document.body.classList.contains('hl-on')) pinch = { d: spread(e.touches), z: Z, last: 0 };
+  }, { passive: true });
+  reader.addEventListener('touchmove', function (e) {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();                                   // our zoom, not the phone's
+    pinch.last = spread(e.touches);
+    pinch.cx = (e.touches[0].clientX + e.touches[1].clientX) / 2; pinch.cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    pinch.el = e.touches[0].target;
+  }, { passive: false });
+  function endPinch(e) {
+    if (!pinch || e.touches.length >= 2) return;
+    var p = pinch; pinch = null;
+    if (!p.last || p.d < 10) return;
+    var pg = (p.el && p.el.closest && p.el.closest('.pg')) || pages[cur - 1];
+    setZoom(p.z * p.last / p.d, p.cx, p.cy, pg); lastTap = 0;
+  }
+  reader.addEventListener('touchend', endPinch); reader.addEventListener('touchcancel', endPinch);
   /* Counter: a plain count of recitations. It does not know which dua is being read, so there is no target. */
   function drawCount() { $('countNum').textContent = S.count; }
   $('countOpen').onclick = function () { document.body.classList.add('counting'); drawCount(); };
@@ -641,7 +667,7 @@
     'Could not turn on notifications right now. Please try again later.': 'اس وقت اطلاعات چالو نہیں ہو سکیں۔ بعد میں کوشش کریں۔',
     'On iPhone: first add the app to your Home Screen (Share, then Add to Home Screen), open it from there, then tap this button.': 'آئی فون پر: پہلے ایپ کو ہوم اسکرین پر شامل کریں (Share، پھر Add to Home Screen)، وہاں سے کھولیں، پھر یہ بٹن دبائیں۔',
     'This phone or browser cannot show notifications.': 'یہ فون یا براؤزر اطلاعات نہیں دکھا سکتا۔',
-    'Zoomed in. Double-tap again to zoom out.': 'صفحہ بڑا کر دیا گیا۔ چھوٹا کرنے کے لیے دوبارہ دو بار ٹیپ کریں۔',
+    'Zoomed in. Double-tap or pinch to zoom out.': 'صفحہ بڑا کر دیا گیا۔ چھوٹا کرنے کے لیے دو بار ٹیپ کریں یا دو انگلیوں سے سمیٹیں۔',
     'Introduction': 'تعارف', '↩ Back to Contents': '↩ واپس فہرست', 'Search sections': 'حصے تلاش کریں', 'Open Bayans': 'بیانات کھولیں',
     'Name for this bookmark (for example: After Fajr)': 'اس بک مارک کا نام (مثلاً: فجر کے بعد)',
     "What's new": 'نیا کیا ہے', 'See all changes': 'تمام تبدیلیاں دیکھیں', "See what's new": 'دیکھیں نیا کیا ہے', 'Version': 'ورژن',
