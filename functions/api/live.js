@@ -5,6 +5,12 @@
 const CHANNEL = 'UCbBs6iPrkkGAyxF1opkvJfQ';
 const HDRS = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
                'accept-language': 'en-GB,en;q=0.8', 'cookie': 'SOCS=CAI; CONSENT=YES+1' };
+const ADMIN_HASH = '80f7d8a5b7779ac9f2ced015278600fcf4fa2c7cfee556f168837ceb8a81d3f4';   // sha256 of the owner's private code (same as in push)
+async function isOwner(url) {
+  const code = url.searchParams.get('code') || '';
+  const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return hex === ADMIN_HASH;
+}
 const dec = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
 async function get(url) {
@@ -22,7 +28,8 @@ function titleOf(html) {
 }
 
 export async function onRequestGet(context) {
-  const debug = new URL(context.request.url).searchParams.has('debug');
+  const u0 = new URL(context.request.url);
+  const debug = u0.searchParams.has('debug') && (await isOwner(u0));   // details are for the owner only
   const cache = caches.default;
   const key = new Request(new URL('/api/live', context.request.url).toString());
   if (!debug) { const hit = await cache.match(key); if (hit) return hit; }

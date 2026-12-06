@@ -41,8 +41,15 @@ async function send(v, endpoint) {
   return r.status;
 }
 const idOf = async (e) => 'sub:' + b64u(await crypto.subtle.digest('SHA-256', enc.encode(e)));
+/* Only the real phone notification services are accepted (Google, Apple, Mozilla, Microsoft). */
+const PUSH_HOSTS = /^(fcm\.googleapis\.com|android\.googleapis\.com|[a-z0-9-]+\.google\.com|([a-z0-9-]+\.)?push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
 function okEndpoint(e) {
-  try { const u = new URL(e); return u.protocol === 'https:' && e.length < 1000; } catch (x) { return false; }
+  try { const u = new URL(e); return u.protocol === 'https:' && e.length < 1000 && !u.port && PUSH_HOSTS.test(u.hostname); } catch (x) { return false; }
+}
+async function isOwner(req) {          // owner pages need the private code
+  const code = new URL(req.url).searchParams.get('code') || '';
+  const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(code)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return hex === ADMIN_HASH;
 }
 
 async function sendPage(kv, cursor) {  // one batch of phones; returns the next cursor or null
@@ -86,7 +93,8 @@ export async function onRequest(ctx) {
     if (hex !== ADMIN_HASH) return json({ error: 'no' }, 403);
     await kv.delete('notified'); return json({ ok: true });
   }
-  if (path === 'stats') {               // counts and answer codes only, no phone addresses
+  if (path === 'stats') {               // owner only; counts and answer codes, no phone addresses
+    if (!(await isOwner(req))) return json({ error: 'no' }, 403);
     let n = 0, cursor; const hosts = {};
     do { const p = await kv.list({ prefix: 'sub:', cursor }); p.keys.forEach((k) => { n++; const h = k.metadata && k.metadata.e ? new URL(k.metadata.e).host : '?'; hosts[h] = (hosts[h] || 0) + 1; }); cursor = p.list_complete ? null : p.cursor; } while (cursor);
     return json({ phones: n, hosts, notified: await kv.get('notified'), lastsend: await kv.get('lastsend', 'json'), lasttest: await kv.get('lasttest', 'json') });
