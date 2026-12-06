@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dua Kitab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 
@@ -30,6 +30,13 @@
 </header>
 
 <button id="backChip" hidden></button>
+
+<!-- Counter -->
+<button id="countOpen" class="count-open">Count</button>
+<div id="counter" class="counter">
+  <button id="countTap" class="count-tap"><b id="countNum">0</b><span>tap to count</span></button>
+  <div class="count-side"><button id="countReset">Reset</button><button id="countClose">Close</button></div>
+</div>
 
 <div id="hlBanner" hidden>
   <span>Highlighter on. Drag across a dua. Tap a highlight to remove it.</span>
@@ -91,6 +98,7 @@
 
       <p class="small" id="offlineInfo"></p>
       <p class="small" id="editionInfo"></p>
+      <button id="hChanges" class="link-btn">See what's new</button>
       <p class="small">Bookmarks and highlights are saved on this phone only.</p>
     </div>
   </div>
@@ -138,7 +146,7 @@
 
 <!-- Bayans -->
 <section id="bayans" class="sheet-panel full" hidden>
-  <div class="panel-head"><button class="close" data-close>&#8249; Home</button><h2>Bayans</h2><span style="width:70px"></span></div>
+  <div class="panel-head"><button class="close" data-close>&#8249; Home</button><h2>Bayans</h2><span class="sp70"></span></div>
   <div id="player" hidden></div>
   <div class="panel-body" id="bayanBody">
     <button id="liveCard" class="live-card" hidden>
@@ -162,12 +170,18 @@
   </div>
 </section>
 
+<!-- What's new: full list -->
+<section id="changes" class="sheet-panel full" hidden>
+  <div class="panel-head"><button class="close" data-close>&#8249; Home</button><h2>What's new</h2><span class="sp70"></span></div>
+  <div class="panel-body"><div id="changesList" class="changes"></div></div>
+</section>
+
 <!-- What's new (shown once after an update) -->
 <section id="newDlg" class="dialog" hidden>
   <div>
     <h2 id="newTitle">What's new</h2>
     <ul id="newList" class="new-list"></ul>
-    <div class="row"><button id="newOk">OK</button><button id="newGo" class="primary" hidden></button></div>
+    <div class="row"><button id="newOk">OK</button><button id="newGo" class="primary">See all changes</button></div>
   </div>
 </section>
 
@@ -218,6 +232,6 @@
 <div id="toast" hidden></div>
 <div id="scrim" hidden></div>
 
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

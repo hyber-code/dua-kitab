@@ -16,19 +16,77 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var APP_VERSION = '1.3', APP_DATE = '6 Dec 2026';   // raise with every update people should know about
-  var WHATS_NEW = [   // v: internal order number; ver: the version people see. Only notable changes.
-    { v: 13, ver: '1.3', items: ['Urdu menus: choose English or اردو on the main page.',
-                                 'Double-tap a page to zoom in. Double-tap again to zoom out.',
-                                 'Give your bookmarks a name, and open them from the main page.',
-                                 'The screen stays on while you read.'],
-      ur: ['اردو مینو: مرکزی صفحے پر English یا اردو منتخب کریں۔',
-           'صفحہ بڑا کرنے کے لیے دو بار ٹیپ کریں۔ چھوٹا کرنے کے لیے دوبارہ دو بار ٹیپ کریں۔',
-           'اپنے بک مارکس کو نام دیں اور انہیں مرکزی صفحے سے کھولیں۔',
-           'پڑھتے وقت اسکرین چالو رہتی ہے۔'] },
-    { v: 12, ver: '1.2', items: ['Get a notification when a live majlis starts: open Bayans and tap "Notify me".',
-                                 'Watch the live majlis and recorded bayans inside the app.'],
-      go: { label: 'Open Bayans', panel: 'bayans' } }
+  var APP_VERSION = '1.4', APP_DATE = '6 Dec 2026';   // raise with every update people should know about
+  /* Version history. Newest first. For every update add an entry:
+       v        internal order number (must go up)      ver / date   what people see
+       items    1 to 3 short highlights for the pop-up  ur           the same in Urdu
+       details  the full list for the "What's new" page  detailsUr    the same in Urdu
+     People who already used the app see the highlights of versions newer than the last one they saw, once,
+     with a link to the full page. First-time visitors see nothing. */
+  var WHATS_NEW = [
+    { v: 14, ver: '1.4', date: '6 Dec 2026',
+      items: ['Counter: tap "Count" while reading to count your recitations.', 'A "What\'s new" page listing every update.'],
+      ur: ['گنتی: پڑھتے وقت "گنتی" دبائیں اور اپنی تسبیحات گنیں۔', '"نیا کیا ہے" کا صفحہ، جس میں ہر تبدیلی درج ہے۔'],
+      details: ['Counter: a "Count" button on the reading screen. Tap the big number for each recitation. Reset starts again from zero. The count is kept until you reset it.',
+                'What\'s new page: the full list of changes in every version, opened from the main page.',
+                'After an update, the pop-up now shows only the main points, with a link to the full list.'],
+      detailsUr: ['گنتی: پڑھنے کی اسکرین پر "گنتی" کا بٹن۔ ہر بار پڑھنے پر بڑے ہندسے کو ٹیپ کریں۔ "صفر" سے گنتی دوبارہ شروع ہوتی ہے۔ گنتی اس وقت تک محفوظ رہتی ہے جب تک آپ خود صفر نہ کریں۔',
+                  '"نیا کیا ہے" کا صفحہ: ہر ورژن کی تمام تبدیلیوں کی فہرست، جو مرکزی صفحے سے کھلتی ہے۔',
+                  'اپ ڈیٹ کے بعد اب صرف اہم نکات دکھائے جاتے ہیں، مکمل فہرست کے لنک کے ساتھ۔'] },
+    { v: 13, ver: '1.3', date: '6 Dec 2026',
+      items: ['Urdu menus: choose English or اردو on the main page.', 'Double-tap a page to zoom in and out.', 'Name your bookmarks and open them from the main page.'],
+      ur: ['اردو مینو: مرکزی صفحے پر English یا اردو منتخب کریں۔', 'صفحہ بڑا یا چھوٹا کرنے کے لیے دو بار ٹیپ کریں۔', 'اپنے بک مارکس کو نام دیں اور انہیں مرکزی صفحے سے کھولیں۔'],
+      details: ['Urdu menus: choose English or اردو under "Language" on the main page. The choice is remembered.',
+                'Double-tap a page to zoom in to twice the size. Double-tap again to zoom out.',
+                'Bookmarks can be given a name, for example "After Fajr".',
+                'Your bookmarks now appear on the main page, one tap away.',
+                'The screen stays on while the app is open.',
+                'Larger buttons at the top, and "Save page" is now "Save".'],
+      detailsUr: ['اردو مینو: مرکزی صفحے پر "زبان" کے نیچے English یا اردو منتخب کریں۔ آپ کا انتخاب یاد رہتا ہے۔',
+                  'صفحے کو دو بار ٹیپ کرنے سے وہ دگنا بڑا ہو جاتا ہے۔ دوبارہ دو بار ٹیپ کرنے سے واپس چھوٹا ہو جاتا ہے۔',
+                  'بک مارکس کو نام دیا جا سکتا ہے، مثلاً "فجر کے بعد"۔',
+                  'آپ کے بک مارکس اب مرکزی صفحے پر نظر آتے ہیں۔',
+                  'ایپ کھلی ہو تو اسکرین چالو رہتی ہے۔',
+                  'اوپر کے بٹن بڑے کیے گئے، اور "Save page" اب "Save" ہے۔'] },
+    { v: 12, ver: '1.2', date: '28 Nov 2026',
+      items: ['Get a notification when a live majlis starts: open Bayans and tap "Notify me".', 'Watch the live majlis and recorded bayans inside the app.'],
+      ur: ['لائیو مجلس شروع ہونے پر اطلاع حاصل کریں: بیانات کھولیں اور "مجھے اطلاع دیں" دبائیں۔', 'لائیو مجلس اور ریکارڈ شدہ بیانات ایپ کے اندر دیکھیں۔'],
+      details: ['Live majlis notifications: open Bayans and tap "Notify me when a live majlis starts".',
+                'A red LIVE badge and a "Watch live now" box appear while a majlis is live. It plays inside the app.',
+                'Recorded bayans are listed by the date of the bayan, newest first.',
+                'A "Subscribe on YouTube" button.',
+                'The Back button returns to the main page, and asks before closing the app.',
+                'A "What\'s new" box after updates, and the app version shown on the main page.',
+                'Security improvements behind the scenes.'],
+      detailsUr: ['لائیو مجلس کی اطلاعات: بیانات کھولیں اور "لائیو مجلس شروع ہونے پر مجھے اطلاع دیں" دبائیں۔',
+                  'مجلس لائیو ہونے پر سرخ LIVE نشان اور "ابھی لائیو دیکھیں" کا خانہ نظر آتا ہے۔ یہ ایپ کے اندر ہی چلتا ہے۔',
+                  'ریکارڈ شدہ بیانات بیان کی تاریخ کے حساب سے ہیں، تازہ ترین سب سے اوپر۔',
+                  '"یوٹیوب پر سبسکرائب کریں" کا بٹن۔',
+                  'Back بٹن مرکزی صفحے پر واپس لاتا ہے، اور ایپ بند کرنے سے پہلے پوچھتا ہے۔',
+                  'اپ ڈیٹ کے بعد "نیا کیا ہے" کا خانہ، اور مرکزی صفحے پر ایپ کا ورژن۔',
+                  'پس منظر میں حفاظتی بہتریاں۔'] },
+    { v: 11, ver: '1.1', date: '28 Nov 2026',
+      items: [], ur: [],
+      details: ['New address: duabook.uk.',
+                'A main page with the book and Bayans.',
+                'Bayans: the latest talks from Imani Majalis on YouTube, played inside the app.',
+                'Share a dua as pictures of its pages, with a link to the app.',
+                'Share the app with a QR code.'],
+      detailsUr: ['نیا پتہ: duabook.uk',
+                  'مرکزی صفحہ، جس میں کتاب اور بیانات ہیں۔',
+                  'بیانات: یوٹیوب پر ایمانی مجالس کے تازہ بیانات، جو ایپ کے اندر چلتے ہیں۔',
+                  'دعا کو اس کے صفحات کی تصویروں کی صورت میں، ایپ کے لنک کے ساتھ شیئر کریں۔',
+                  'QR کوڈ کے ذریعے ایپ شیئر کریں۔'] },
+    { v: 10, ver: '1.0', date: '24 Nov 2026',
+      items: [], ur: [],
+      details: ['First release: the Complete Dua Book, every page exactly as printed.',
+                'Works without internet once opened.',
+                'Contents list, bookmarks and highlights.',
+                'Scroll or page-by-page reading, and a dark mode.'],
+      detailsUr: ['پہلا ورژن: مکمل دعا کی کتاب، ہر صفحہ بالکل ویسا جیسا چھپا ہے۔',
+                  'ایک بار کھولنے کے بعد انٹرنیٹ کے بغیر چلتی ہے۔',
+                  'فہرست، بک مارکس اور نشانات۔',
+                  'اسکرول یا صفحہ بہ صفحہ پڑھنا، اور تاریک موڈ۔'] }
   ];
   var SEEN_KEY = 'duakitab.seen';
 
@@ -47,6 +105,7 @@
       hl: s.hl && typeof s.hl === 'object' ? s.hl : {},
       names: s.names && typeof s.names === 'object' ? s.names : {},   // bookmark names by page
       lang: s.lang === 'ur' ? 'ur' : 'en',
+      count: s.count > 0 ? Math.floor(s.count) : 0,
       hintAt: s.hintAt || 0
     };
   }
@@ -373,6 +432,19 @@
     });
     if (on && !zoomHinted) { zoomHinted = true; toast('Zoomed in. Double-tap again to zoom out.'); }
   }
+  /* Counter: a plain count of recitations. It does not know which dua is being read, so there is no target. */
+  function drawCount() { $('countNum').textContent = S.count; }
+  $('countOpen').onclick = function () { document.body.classList.add('counting'); drawCount(); };
+  $('countClose').onclick = function () { document.body.classList.remove('counting'); };
+  $('countTap').onclick = function () {
+    S.count++; save(); drawCount();
+    if (navigator.vibrate) navigator.vibrate(8);
+  };
+  $('countReset').onclick = function () {
+    var was = S.count; if (!was) return;
+    S.count = 0; save(); drawCount();
+    toast('Count reset to zero', 'Undo', function () { S.count = was; save(); drawCount(); });
+  };
   /* Keep the screen on while the app is open (released automatically when the app is hidden). */
   function keepAwake() {
     if ('wakeLock' in navigator && !document.hidden) navigator.wakeLock.request('screen').catch(function () {});
@@ -391,7 +463,7 @@
   /* Screens and the Back button.
      History: [base] = main page level, [guard] = reading the book, [panel] = a screen on top.
      The main page (home) is the root: Bayans etc. return to it; Back on it asks before closing. */
-  var HOME_CHILD = { bayans: 1, appShare: 1, install: 1 };
+  var HOME_CHILD = { bayans: 1, appShare: 1, install: 1, changes: 1 };
   var closing = false, leaving = false;
   function showPanel(id) {
     var had = !!openPanel && openPanel !== 'exitDlg';   // the close question has no history entry of its own
@@ -472,18 +544,32 @@
     var seen = +(localStorage.getItem(SEEN_KEY) || 0);
     try { localStorage.setItem(SEEN_KEY, String(latest)); } catch (e) {}
     if (isNewUser || seen >= latest) return;
-    var list = $('newList'); list.textContent = ''; var go = null;
+    var list = $('newList'); list.textContent = ''; var shown = 0;
     WHATS_NEW.filter(function (e) { return e.v > seen; }).sort(function (a, b) { return b.v - a.v; }).forEach(function (e) {
-      (lang === 'ur' && e.ur ? e.ur : e.items).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; list.appendChild(li); });
-      if (!go && e.go) go = e.go;
+      (lang === 'ur' && e.ur ? e.ur : e.items).forEach(function (t) {
+        if (shown >= 4) return; shown++;
+        var li = document.createElement('li'); li.textContent = t; list.appendChild(li);
+      });
     });
     $('newTitle').textContent = tr("What's new in version " + APP_VERSION);
-    $('newGo').hidden = !go; if (go) { $('newGo').textContent = tr(go.label); $('newGo').dataset.panel = go.panel; }
     $('newDlg').hidden = false; $('scrim').hidden = false;      // over the main page, no history entry
   }
+  /* The full "What's new" page: every version, newest first. */
+  function showChanges() {
+    var box = $('changesList'); box.textContent = '';
+    WHATS_NEW.slice().sort(function (a, b) { return b.v - a.v; }).forEach(function (e) {
+      var h = document.createElement('h3'); h.textContent = tr('Version') + ' ' + e.ver;
+      var d = document.createElement('small'); d.textContent = e.date; h.appendChild(d);
+      var ul = document.createElement('ul'); ul.className = 'new-list';
+      (lang === 'ur' && e.detailsUr ? e.detailsUr : e.details).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+      box.appendChild(h); box.appendChild(ul);
+    });
+    showPanel('changes');
+  }
+  $('hChanges').onclick = showChanges;
   function closeNew() { $('newDlg').hidden = true; if (!openPanel) $('scrim').hidden = true; }
   $('newOk').onclick = closeNew;
-  $('newGo').onclick = function () { closeNew(); if (this.dataset.panel === 'bayans') openBayans(); };
+  $('newGo').onclick = function () { closeNew(); showChanges(); };
   function showHome() {
     $('tBook1Sub').textContent = tr(cur > 1 ? 'Continue at page ' + cur : 'Open the book');
     var box = $('homeMarks'), list = $('homeMarksList'); list.textContent = '';
@@ -553,7 +639,9 @@
     'This phone or browser cannot show notifications.': 'یہ فون یا براؤزر اطلاعات نہیں دکھا سکتا۔',
     'Zoomed in. Double-tap again to zoom out.': 'صفحہ بڑا کر دیا گیا۔ چھوٹا کرنے کے لیے دوبارہ دو بار ٹیپ کریں۔',
     'Introduction': 'تعارف', '↩ Back to Contents': '↩ واپس فہرست', 'Search sections': 'حصے تلاش کریں', 'Open Bayans': 'بیانات کھولیں',
-    'Name for this bookmark (for example: After Fajr)': 'اس بک مارک کا نام (مثلاً: فجر کے بعد)'
+    'Name for this bookmark (for example: After Fajr)': 'اس بک مارک کا نام (مثلاً: فجر کے بعد)',
+    "What's new": 'نیا کیا ہے', 'See all changes': 'تمام تبدیلیاں دیکھیں', "See what's new": 'دیکھیں نیا کیا ہے', 'Version': 'ورژن',
+    'Count': 'گنتی', 'tap to count': 'گننے کے لیے ٹیپ کریں', 'Reset': 'صفر', 'Count reset to zero': 'گنتی صفر کر دی گئی'
   };
   var UR_PATTERNS = [
     [/^Page (\d+) bookmarked$/, 'صفحہ $1 محفوظ ہو گیا'], [/^Page (\d+)$/, 'صفحہ $1'], [/^Continue at page (\d+)$/, 'صفحہ $1 سے جاری رکھیں'],

@@ -221,3 +221,31 @@ html.ur #bar button{font-size:12.5px}
 html.ur .home-actions h3,html.ur .list-h,html.ur .home-marks h3{letter-spacing:0;font-size:15px}
 html.ur .new-list,html.ur .dialog ol{padding-left:0;padding-right:22px}
 html.ur #shareThumbs,html.ur #player{direction:ltr}
+
+/* ---- version 1.4 ---- */
+.sp70{display:inline-block;width:70px}
+/* counter */
+.count-open{position:fixed;z-index:19;right:12px;bottom:calc(var(--barh) + var(--sab) + 12px);background:var(--green);color:#fff;
+  padding:10px 16px;border-radius:999px;font-weight:700;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.35);transition:transform .2s ease}
+body.bars-off .count-open{transform:translateY(calc(var(--barh) + var(--sab) + 80px))}
+body.counting .count-open,body.hl-on .count-open{display:none}
+.counter{position:fixed;z-index:19;left:0;right:0;bottom:calc(var(--barh) + var(--sab));background:var(--panel);border-top:2px solid var(--green);
+  padding:10px 12px;display:none;align-items:stretch;gap:10px;box-shadow:0 -4px 14px rgba(0,0,0,.18);transition:bottom .2s ease}
+body.counting .counter{display:flex}
+body.bars-off .counter{bottom:0;padding-bottom:calc(10px + var(--sab))}
+.count-tap{flex:1;background:var(--green2);color:#fff;border-radius:14px;padding:12px 10px;text-align:center;user-select:none;-webkit-user-select:none}
+.count-tap:active{background:var(--green)}
+.count-tap b{display:block;font-size:40px;line-height:1.05;font-variant-numeric:tabular-nums}
+.count-tap span{font-size:13px;opacity:.9}
+.count-side{display:flex;flex-direction:column;gap:8px;justify-content:center}
+.count-side button{background:var(--line);color:var(--text);border-radius:10px;padding:10px 14px;font-size:14px;min-width:76px}
+body.counting #reader:not(.paged){padding-bottom:calc(var(--barh) + var(--sab) + 110px)}
+body.counting #backChip{bottom:calc(var(--barh) + var(--sab) + 108px)}
+body.counting #toast{bottom:calc(var(--barh) + var(--sab) + 150px)}
+/* what's new page */
+.changes{padding:6px 18px 24px;max-width:640px;margin:0 auto}
+.changes h3{margin:20px 0 4px;font-size:18px;color:var(--green2);display:flex;align-items:baseline;gap:10px}
+html.dark .changes h3{color:#86efac}
+.changes h3 small{font-size:13px;font-weight:400;color:var(--muted)}
+.home-actions>.link-btn{background:none;text-align:left;padding:2px 0}
+html.ur .home-actions>.link-btn{text-align:right}
