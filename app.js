@@ -46,7 +46,7 @@
                   'صفحے کو دو بار ٹیپ کرنے سے وہ دگنا بڑا ہو جاتا ہے۔ دوبارہ دو بار ٹیپ کرنے سے واپس چھوٹا ہو جاتا ہے۔',
                   'بک مارکس کو نام دیا جا سکتا ہے، مثلاً "فجر کے بعد"۔',
                   'آپ کے بک مارکس اب مرکزی صفحے پر نظر آتے ہیں۔',
-                  'ایپ کھلی ہو تو اسکرین چالو رہتی ہے۔',
+                  'ایپ کھلی ہو تو اسکرین بند نہیں ہوتی۔',
                   'اوپر کے بٹن بڑے کیے گئے، اور "Save page" اب "Save" ہے۔'] },
     { v: 12, ver: '1.2', date: '28 Nov 2026',
       items: ['Get a notification when a live majlis starts: open Bayans and tap "Notify me".', 'Watch the live majlis and recorded bayans inside the app.'],
@@ -651,7 +651,7 @@
   var UR = {
     'Home': 'ہوم', 'Index': 'فہرست', 'Bookmarks': 'بک مارکس', 'Save': 'محفوظ', 'Saved': '✓ محفوظ', 'Highlight': 'نشان', 'Share': 'شیئر',
     '‹ Prev': '‹ پچھلا', 'Next ›': 'اگلا ›', 'Done': 'ٹھیک',
-    'Highlighter on. Drag across a dua. Tap a highlight to remove it.': 'نشان لگانا چالو ہے۔ دعا پر انگلی پھیریں۔ نشان ہٹانے کے لیے اس پر ٹیپ کریں۔',
+    'Highlighter on. Drag across a dua. Tap a highlight to remove it.': 'نشان لگانا آن ہے۔ دعا پر انگلی پھیریں۔ نشان ہٹانے کے لیے اس پر ٹیپ کریں۔',
     'Dua Kitab': 'دعا کی کتاب', 'Open the book': 'کتاب کھولیں', 'Bayans': 'بیانات', 'Latest talks on YouTube': 'یوٹیوب پر تازہ بیانات', 'Imani Majalis': 'ایمانی مجالس',
     'Reading style': 'پڑھنے کا انداز', 'Scroll': 'اسکرول', 'Page by page': 'صفحہ بہ صفحہ', 'Display': 'ڈسپلے', 'Auto': 'خودکار', 'Light': 'روشن', 'Dark': 'تاریک',
     'Share and install': 'شیئر اور انسٹال', 'Share this app': 'یہ ایپ شیئر کریں', 'How to install': 'انسٹال کرنے کا طریقہ',
@@ -678,13 +678,13 @@
     'Loading the latest bayans...': 'تازہ بیانات لوڈ ہو رہے ہیں...',
     'Could not load the bayans. They need an internet connection. Please try again later.': 'بیانات لوڈ نہیں ہو سکے۔ ان کے لیے انٹرنیٹ ضروری ہے۔ بعد میں دوبارہ کوشش کریں۔',
     'Test sent. It should arrive within a few seconds.': 'آزمائشی اطلاع بھیج دی گئی۔ چند سیکنڈ میں پہنچ جائے گی۔',
-    'The test could not be delivered. Turn notifications off and on again.': 'آزمائشی اطلاع نہیں پہنچ سکی۔ اطلاعات بند کر کے دوبارہ چالو کریں۔',
+    'The test could not be delivered. Turn notifications off and on again.': 'آزمائشی اطلاع نہیں پہنچ سکی۔ اطلاعات بند کر کے دوبارہ آن کریں۔',
     'The test could not be sent. Please try again later.': 'آزمائشی اطلاع نہیں بھیجی جا سکی۔ بعد میں کوشش کریں۔',
     'Offline reading is not supported in this browser.': 'اس براؤزر میں آف لائن پڑھنا ممکن نہیں۔',
     'Done. You will get a notification when a live majlis starts.': 'ہو گیا۔ لائیو مجلس شروع ہونے پر آپ کو اطلاع ملے گی۔',
     'Live notifications turned off.': 'لائیو اطلاعات بند کر دی گئیں۔',
     'Notifications are blocked for this app. Allow them in the phone settings, then tap again.': 'اس ایپ کی اطلاعات بند ہیں۔ فون کی سیٹنگز میں اجازت دیں، پھر دوبارہ ٹیپ کریں۔',
-    'Could not turn on notifications right now. Please try again later.': 'اس وقت اطلاعات چالو نہیں ہو سکیں۔ بعد میں کوشش کریں۔',
+    'Could not turn on notifications right now. Please try again later.': 'اس وقت اطلاعات آن نہیں ہو سکیں۔ بعد میں کوشش کریں۔',
     'On iPhone: first add the app to your Home Screen (Share, then Add to Home Screen), open it from there, then tap this button.': 'آئی فون پر: پہلے ایپ کو ہوم اسکرین پر شامل کریں (Share، پھر Add to Home Screen)، وہاں سے کھولیں، پھر یہ بٹن دبائیں۔',
     'This phone or browser cannot show notifications.': 'یہ فون یا براؤزر اطلاعات نہیں دکھا سکتا۔',
     'Zoomed in. Double-tap or pinch to zoom out.': 'صفحہ بڑا کر دیا گیا۔ چھوٹا کرنے کے لیے دو بار ٹیپ کریں یا دو انگلیوں سے سمیٹیں۔',
@@ -856,7 +856,7 @@
   }
   function notifyUI(on, msg) {
     $('notifyBtn').innerHTML = lang === 'ur'
-      ? (on ? '&#128276; لائیو اطلاعات چالو ہیں <small>(بند کرنے کے لیے ٹیپ کریں)</small>' : '&#128276; لائیو مجلس شروع ہونے پر مجھے اطلاع دیں')
+      ? (on ? '&#128276; لائیو اطلاعات آن ہیں <small>(بند کرنے کے لیے ٹیپ کریں)</small>' : '&#128276; لائیو مجلس شروع ہونے پر مجھے اطلاع دیں')
       : (on ? '&#128276; Live notifications are on <small>(tap to turn off)</small>' : '&#128276; Notify me when a live majlis starts');
     $('notifyBtn').classList.toggle('on', !!on);
     $('notifyTest').hidden = !on;
