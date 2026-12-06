@@ -16,8 +16,16 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var APP_VERSION = '1.2', APP_DATE = '28 Nov 2026';   // raise with every update people should know about
+  var APP_VERSION = '1.3', APP_DATE = '6 Dec 2026';   // raise with every update people should know about
   var WHATS_NEW = [   // v: internal order number; ver: the version people see. Only notable changes.
+    { v: 13, ver: '1.3', items: ['Urdu menus: choose English or اردو on the main page.',
+                                 'Double-tap a page to zoom in. Double-tap again to zoom out.',
+                                 'Give your bookmarks a name, and open them from the main page.',
+                                 'The screen stays on while you read.'],
+      ur: ['اردو مینو: مرکزی صفحے پر English یا اردو منتخب کریں۔',
+           'صفحہ بڑا کرنے کے لیے دو بار ٹیپ کریں۔ چھوٹا کرنے کے لیے دوبارہ دو بار ٹیپ کریں۔',
+           'اپنے بک مارکس کو نام دیں اور انہیں مرکزی صفحے سے کھولیں۔',
+           'پڑھتے وقت اسکرین چالو رہتی ہے۔'] },
     { v: 12, ver: '1.2', items: ['Get a notification when a live majlis starts: open Bayans and tap "Notify me".',
                                  'Watch the live majlis and recorded bayans inside the app.'],
       go: { label: 'Open Bayans', panel: 'bayans' } }
@@ -37,6 +45,8 @@
       theme: s.theme || 'auto',
       marks: Array.isArray(s.marks) ? s.marks : [],
       hl: s.hl && typeof s.hl === 'object' ? s.hl : {},
+      names: s.names && typeof s.names === 'object' ? s.names : {},   // bookmark names by page
+      lang: s.lang === 'ur' ? 'ur' : 'en',
       hintAt: s.hintAt || 0
     };
   }
@@ -55,6 +65,7 @@
         if (changed.indexOf(np) >= 0) dropped.push(np); else nh[np] = S.hl[p];
       });
       S.hl = nh; S.last = map(S.last);
+      var nn = {}; Object.keys(S.names).forEach(function (p) { nn[map(p)] = S.names[p]; }); S.names = nn;
       if (dropped.length) setTimeout(function () {
         toast('New edition. Highlights were cleared on changed pages: ' + dropped.sort(function (a, b) { return a - b; }).join(', '), null, null, 9000);
       }, 1200);
@@ -70,15 +81,16 @@
   function pageSrc(p) { return 'pages/e' + D.edition + '/' + pad3(p) + '.webp'; }
   function sectionOf(p) {
     var name = p < D.contentsPage ? 'Introduction' : 'Contents';
-    for (var i = 0; i < D.sections.length; i++) if (D.sections[i].page <= p) name = D.sections[i].en;
+    name = tr(name);
+    for (var i = 0; i < D.sections.length; i++) if (D.sections[i].page <= p) name = (lang === 'ur' && D.sections[i].ur) || D.sections[i].en;
     return name;
   }
   var toastTimer = null;
   function toast(msg, actionLabel, action, ms) {
     var t = $('toast'); t.textContent = '';
-    var sp = document.createElement('span'); sp.textContent = msg; t.appendChild(sp);
+    var sp = document.createElement('span'); sp.textContent = tr(msg); t.appendChild(sp);
     if (actionLabel) {
-      var b = document.createElement('button'); b.textContent = actionLabel;
+      var b = document.createElement('button'); b.textContent = tr(actionLabel);
       b.onclick = function () { t.hidden = true; action(); }; t.appendChild(b);
     }
     t.hidden = false; clearTimeout(toastTimer);
@@ -146,7 +158,7 @@
     $('prev').disabled = p <= 1; $('next').disabled = p >= D.pages;
     var on = S.marks.indexOf(p) >= 0;
     $('bSave').classList.toggle('on', on);
-    $('saveLbl').textContent = on ? 'Saved' : 'Save page';
+    $('saveLbl').textContent = tr(on ? 'Saved' : 'Save');
     if (S.last !== p) { S.last = p; save(); }
   }
   var ticking = false, quiet = 0;
@@ -161,7 +173,7 @@
   function showBack() {
     var b = $('backChip');
     if (backTo == null) { b.hidden = true; return; }
-    b.textContent = '↩ Back to ' + (D.zones[String(backTo)] ? 'Contents' : 'page ' + backTo);
+    b.textContent = tr('↩ Back to ' + (D.zones[String(backTo)] ? 'Contents' : 'page ' + backTo));
     b.hidden = false;
     clearTimeout(backTimer);
     backTimer = setTimeout(function () { backTo = null; b.hidden = true; }, 20000);
@@ -205,8 +217,18 @@
     save(); setCur(cur);
     return i < 0;
   }
+  function nameMark(p) {
+    var v = window.prompt(tr('Name for this bookmark (for example: After Fajr)'), S.names[p] || '');
+    if (v === null) return;
+    v = v.trim().slice(0, 40);
+    if (v) S.names[p] = v; else delete S.names[p];
+    save();
+  }
+  function markLabel(p) { return S.names[p] || sectionOf(p); }
   $('bSave').onclick = function () {
-    toast(toggleMark(cur) ? 'Page ' + cur + ' bookmarked' : 'Bookmark removed');
+    var p = cur;
+    if (toggleMark(p)) toast('Page ' + p + ' bookmarked', 'Name it', function () { nameMark(p); });
+    else { delete S.names[p]; save(); toast('Bookmark removed'); }
   };
   function li(num, en, ur, onGo, onDel, isCur) {
     var l = document.createElement('li'); if (isCur) l.className = 'cur';
@@ -216,23 +238,27 @@
     var e = document.createElement('span'); e.className = 'en'; e.textContent = en; t.appendChild(e);
     if (ur) { var u = document.createElement('span'); u.className = 'ur'; u.lang = 'ur'; u.textContent = ur; t.appendChild(u); }
     b.appendChild(n); b.appendChild(t); b.onclick = onGo; l.appendChild(b);
-    if (onDel) { var d = document.createElement('button'); d.className = 'del'; d.textContent = 'Remove'; d.onclick = onDel; l.appendChild(d); }
+    if (onDel) { var d = document.createElement('button'); d.className = 'del'; d.textContent = tr('Remove'); d.onclick = onDel; l.appendChild(d); }
     return l;
   }
-  function emptyLi(text) { var l = document.createElement('li'); var s = document.createElement('span'); s.className = 'empty'; s.textContent = text; l.appendChild(s); return l; }
+  function emptyLi(text) { var l = document.createElement('li'); var s = document.createElement('span'); s.className = 'empty'; s.textContent = tr(text); l.appendChild(s); return l; }
   function renderMarks() {
     var ul = $('marksList'); ul.textContent = '';
-    if (!S.marks.length) ul.appendChild(emptyLi('No bookmarks yet. Tap "Save page" on any page.'));
+    if (!S.marks.length) ul.appendChild(emptyLi('No bookmarks yet. Tap "Save" on any page.'));
     S.marks.forEach(function (p) {
-      ul.appendChild(li(p, sectionOf(p), '', function () { closePanel(); goTo(p, true); },
-        function () { toggleMark(p); renderMarks(); }));
+      var row = li(p, markLabel(p), '', function () { closePanel(); goTo(p, true); },
+        function () { toggleMark(p); delete S.names[p]; save(); renderMarks(); });
+      var nb = document.createElement('button'); nb.className = 'ren'; nb.textContent = tr('Name');
+      nb.onclick = function () { nameMark(p); renderMarks(); };
+      row.insertBefore(nb, row.lastChild);
+      ul.appendChild(row);
     });
     var hu = $('hlList'); hu.textContent = '';
     var hp = Object.keys(S.hl).map(Number).filter(function (p) { return S.hl[p] && S.hl[p].length; }).sort(function (a, b) { return a - b; });
     if (!hp.length) hu.appendChild(emptyLi('No highlights yet. Tap "Highlight", then drag across a dua.'));
     hp.forEach(function (p) {
       var c = S.hl[p].length;
-      hu.appendChild(li(p, sectionOf(p) + ' (' + c + (c === 1 ? ' highlight)' : ' highlights)'), '', function () { closePanel(); goTo(p, true); }));
+      hu.appendChild(li(p, tr(sectionOf(p) + ' (' + c + (c === 1 ? ' highlight)' : ' highlights)')), '', function () { closePanel(); goTo(p, true); }));
     });
   }
 
@@ -320,8 +346,39 @@
     var z = e.target.closest('.zone');
     if (z) { e.preventDefault(); goTo(+z.dataset.to, true); return; }
     if (document.body.classList.contains('hl-on')) return;
+    var now = Date.now();
+    if (now - lastTap < 300 && Math.abs(e.clientX - lastX) < 40 && Math.abs(e.clientY - lastY) < 40) {
+      lastTap = 0; document.body.classList.toggle('bars-off');      // undo the first tap's effect
+      toggleZoom(e); return;
+    }
+    lastTap = now; lastX = e.clientX; lastY = e.clientY;
     document.body.classList.toggle('bars-off');
   });
+  /* Double-tap: zoom the page in (about twice the size) around the tapped spot, and out again. */
+  var lastTap = 0, lastX = 0, lastY = 0, zoomHinted = false;
+  function toggleZoom(e) {
+    var pg = e.target.closest('.pg'); if (!pg) return;
+    var sheet = pg.querySelector('.sheet'), r = sheet.getBoundingClientRect();
+    var fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+    var on = reader.classList.toggle('zoom');
+    quiet = Date.now() + 600;
+    var box = S.mode === 'paged' ? pg : reader;
+    if (!on && S.mode === 'paged') { pg.scrollLeft = 0; pg.scrollTop = 0; }
+    requestAnimationFrame(function () {
+      var r2 = sheet.getBoundingClientRect();
+      box.scrollLeft += r2.left + fx * r2.width - e.clientX;
+      box.scrollTop += r2.top + fy * r2.height - e.clientY;
+      if (!on && S.mode !== 'paged') reader.scrollLeft = 0;
+      setTimeout(function () { var p = computeCur(); if (p !== cur && S.mode !== 'paged') setCur(p); }, 650);
+    });
+    if (on && !zoomHinted) { zoomHinted = true; toast('Zoomed in. Double-tap again to zoom out.'); }
+  }
+  /* Keep the screen on while the app is open (released automatically when the app is hidden). */
+  function keepAwake() {
+    if ('wakeLock' in navigator && !document.hidden) navigator.wakeLock.request('screen').catch(function () {});
+  }
+  keepAwake();
+  document.addEventListener('visibilitychange', keepAwake);
   $('prev').onclick = function () { goTo(cur - 1); };
   $('next').onclick = function () { goTo(cur + 1); };
   document.addEventListener('keydown', function (e) {
@@ -417,22 +474,36 @@
     if (isNewUser || seen >= latest) return;
     var list = $('newList'); list.textContent = ''; var go = null;
     WHATS_NEW.filter(function (e) { return e.v > seen; }).sort(function (a, b) { return b.v - a.v; }).forEach(function (e) {
-      e.items.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; list.appendChild(li); });
+      (lang === 'ur' && e.ur ? e.ur : e.items).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; list.appendChild(li); });
       if (!go && e.go) go = e.go;
     });
-    $('newTitle').textContent = "What's new in version " + APP_VERSION;
-    $('newGo').hidden = !go; if (go) { $('newGo').textContent = go.label; $('newGo').dataset.panel = go.panel; }
+    $('newTitle').textContent = tr("What's new in version " + APP_VERSION);
+    $('newGo').hidden = !go; if (go) { $('newGo').textContent = tr(go.label); $('newGo').dataset.panel = go.panel; }
     $('newDlg').hidden = false; $('scrim').hidden = false;      // over the main page, no history entry
   }
   function closeNew() { $('newDlg').hidden = true; if (!openPanel) $('scrim').hidden = true; }
   $('newOk').onclick = closeNew;
   $('newGo').onclick = function () { closeNew(); if (this.dataset.panel === 'bayans') openBayans(); };
   function showHome() {
-    $('tBook1Sub').textContent = cur > 1 ? 'Continue at page ' + cur : 'Open the book';
+    $('tBook1Sub').textContent = tr(cur > 1 ? 'Continue at page ' + cur : 'Open the book');
+    var box = $('homeMarks'), list = $('homeMarksList'); list.textContent = '';
+    S.marks.slice(0, 12).forEach(function (p) {
+      var b = document.createElement('button'); b.className = 'chip';
+      var t = document.createElement('span'); t.textContent = markLabel(p);
+      var n = document.createElement('small'); n.textContent = tr('Page ' + p);
+      b.appendChild(t); b.appendChild(n);
+      b.onclick = function () { openBook(); goTo(p, true); };
+      list.appendChild(b);
+    });
+    box.hidden = !S.marks.length;
     showPanel('home');
     checkLive();
   }
   $('tBook1').onclick = openBook;
+  $('langSeg').onclick = function (e) {
+    var l = e.target.dataset.lang; if (!l || l === S.lang) return;
+    S.lang = l; save(); location.reload();
+  };
   $('hShare').onclick = function () { showPanel('appShare'); };
   $('appShareLink').onclick = function () {
     var url = SITE;
@@ -440,6 +511,83 @@
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('Link copied'); });
     else toast(url, null, null, 8000);
   };
+  /* ---------- Urdu menus ---------- */
+  var UR = {
+    'Home': 'ہوم', 'Index': 'فہرست', 'Bookmarks': 'بک مارکس', 'Save': 'محفوظ', 'Saved': '✓ محفوظ', 'Highlight': 'نشان', 'Share': 'شیئر',
+    '‹ Prev': '‹ پچھلا', 'Next ›': 'اگلا ›', 'Done': 'ٹھیک',
+    'Highlighter on. Drag across a dua. Tap a highlight to remove it.': 'نشان لگانا چالو ہے۔ دعا پر انگلی پھیریں۔ نشان ہٹانے کے لیے اس پر ٹیپ کریں۔',
+    'Dua Kitab': 'دعا کی کتاب', 'Open the book': 'کتاب کھولیں', 'Bayans': 'بیانات', 'Latest talks on YouTube': 'یوٹیوب پر تازہ بیانات', 'Imani Majalis': 'ایمانی مجالس',
+    'Reading style': 'پڑھنے کا انداز', 'Scroll': 'اسکرول', 'Page by page': 'صفحہ بہ صفحہ', 'Display': 'ڈسپلے', 'Auto': 'خودکار', 'Light': 'روشن', 'Dark': 'تاریک',
+    'Share and install': 'شیئر اور انسٹال', 'Share this app': 'یہ ایپ شیئر کریں', 'How to install': 'انسٹال کرنے کا طریقہ',
+    'Bookmarks and highlights are saved on this phone only.': 'بک مارکس اور نشانات صرف اسی فون میں محفوظ ہوتے ہیں۔',
+    'Contents': 'فہرست', 'Close': 'بند کریں', 'Highlighted pages': 'نشان زدہ صفحات', 'Your bookmarks': 'آپ کے بک مارکس',
+    'Share Dua Kitab': 'دعا کی کتاب شیئر کریں', 'Send the link': 'لنک بھیجیں',
+    'Someone next to you can point their phone camera at this code to open the app.': 'آپ کے ساتھ موجود شخص اپنے فون کا کیمرہ اس کوڈ پر کر کے ایپ کھول سکتا ہے۔',
+    'Share this dua': 'یہ دعا شیئر کریں', '− Remove last page': '− آخری صفحہ ہٹائیں', '+ Next page': '+ اگلا صفحہ',
+    'If the dua carries on over the page, tap "+ Next page" until all of it is included. The pages are sent as pictures, in order, with a link to the app.': 'اگر دعا اگلے صفحے تک جاتی ہے تو "+ اگلا صفحہ" دباتے رہیں یہاں تک کہ پوری دعا شامل ہو جائے۔ صفحات ترتیب سے تصویروں کی صورت میں، ایپ کے لنک کے ساتھ بھیجے جاتے ہیں۔',
+    'Cancel': 'منسوخ', '‹ Home': '‹ ہوم', 'Watch live now': 'ابھی لائیو دیکھیں', 'Live Majlis': 'لائیو مجلس',
+    'The live majlis will show here when it starts.': 'لائیو مجلس شروع ہونے پر یہاں نظر آئے گی۔',
+    'Send me a test notification': 'مجھے آزمائشی اطلاع بھیجیں', 'Recorded bayans': 'ریکارڈ شدہ بیانات', 'Subscribe on YouTube': 'یوٹیوب پر سبسکرائب کریں',
+    "Tap the bell 🔔 there to get YouTube's own alerts": 'یوٹیوب کی اپنی اطلاعات کے لیے وہاں گھنٹی 🔔 دبائیں', 'See all bayans on YouTube': 'تمام بیانات یوٹیوب پر دیکھیں',
+    'OK': 'ٹھیک ہے', 'Close Dua Kitab?': 'دعا کی کتاب بند کریں؟', 'Are you sure you want to close the app?': 'کیا آپ واقعی ایپ بند کرنا چاہتے ہیں؟', 'Stay': 'رہنے دیں', 'Go': 'جائیں',
+    'Add to your home screen': 'ہوم اسکرین پر شامل کریں', 'iPhone or iPad': 'آئی فون یا آئی پیڈ', 'Android': 'اینڈرائیڈ', 'Install now': 'ابھی انسٹال کریں',
+    'Once added, it opens like a normal app and works without internet.': 'شامل کرنے کے بعد یہ عام ایپ کی طرح کھلتی ہے اور انٹرنیٹ کے بغیر بھی چلتی ہے۔',
+    'Add this book to your home screen to read offline.': 'آف لائن پڑھنے کے لیے یہ کتاب اپنی ہوم اسکرین پر شامل کریں۔', 'Show me': 'دکھائیں',
+    'Bookmark removed': 'بک مارک ہٹا دیا گیا', 'Remove': 'ہٹائیں', 'Name': 'نام', 'Name it': 'نام دیں',
+    'No bookmarks yet. Tap "Save" on any page.': 'ابھی کوئی بک مارک نہیں۔ کسی بھی صفحے پر "محفوظ" دبائیں۔',
+    'No highlights yet. Tap "Highlight", then drag across a dua.': 'ابھی کوئی نشان نہیں۔ "نشان" دبائیں، پھر دعا پر انگلی پھیریں۔',
+    'No section matches.': 'کوئی حصہ نہیں ملا۔', 'Highlight removed': 'نشان ہٹا دیا گیا', 'Undo': 'واپس',
+    'Press Back once more to close.': 'بند کرنے کے لیے ایک بار پھر Back دبائیں۔', 'Link copied': 'لنک کاپی ہو گیا',
+    'Preparing...': 'تیاری ہو رہی ہے...', 'Share link': 'لنک شیئر کریں', 'Share 1 page': '1 صفحہ شیئر کریں',
+    'Loading the latest bayans...': 'تازہ بیانات لوڈ ہو رہے ہیں...',
+    'Could not load the bayans. They need an internet connection. Please try again later.': 'بیانات لوڈ نہیں ہو سکے۔ ان کے لیے انٹرنیٹ ضروری ہے۔ بعد میں دوبارہ کوشش کریں۔',
+    'Test sent. It should arrive within a few seconds.': 'آزمائشی اطلاع بھیج دی گئی۔ چند سیکنڈ میں پہنچ جائے گی۔',
+    'The test could not be delivered. Turn notifications off and on again.': 'آزمائشی اطلاع نہیں پہنچ سکی۔ اطلاعات بند کر کے دوبارہ چالو کریں۔',
+    'The test could not be sent. Please try again later.': 'آزمائشی اطلاع نہیں بھیجی جا سکی۔ بعد میں کوشش کریں۔',
+    'Offline reading is not supported in this browser.': 'اس براؤزر میں آف لائن پڑھنا ممکن نہیں۔',
+    'Done. You will get a notification when a live majlis starts.': 'ہو گیا۔ لائیو مجلس شروع ہونے پر آپ کو اطلاع ملے گی۔',
+    'Live notifications turned off.': 'لائیو اطلاعات بند کر دی گئیں۔',
+    'Notifications are blocked for this app. Allow them in the phone settings, then tap again.': 'اس ایپ کی اطلاعات بند ہیں۔ فون کی سیٹنگز میں اجازت دیں، پھر دوبارہ ٹیپ کریں۔',
+    'Could not turn on notifications right now. Please try again later.': 'اس وقت اطلاعات چالو نہیں ہو سکیں۔ بعد میں کوشش کریں۔',
+    'On iPhone: first add the app to your Home Screen (Share, then Add to Home Screen), open it from there, then tap this button.': 'آئی فون پر: پہلے ایپ کو ہوم اسکرین پر شامل کریں (Share، پھر Add to Home Screen)، وہاں سے کھولیں، پھر یہ بٹن دبائیں۔',
+    'This phone or browser cannot show notifications.': 'یہ فون یا براؤزر اطلاعات نہیں دکھا سکتا۔',
+    'Zoomed in. Double-tap again to zoom out.': 'صفحہ بڑا کر دیا گیا۔ چھوٹا کرنے کے لیے دوبارہ دو بار ٹیپ کریں۔',
+    'Introduction': 'تعارف', '↩ Back to Contents': '↩ واپس فہرست', 'Search sections': 'حصے تلاش کریں', 'Open Bayans': 'بیانات کھولیں',
+    'Name for this bookmark (for example: After Fajr)': 'اس بک مارک کا نام (مثلاً: فجر کے بعد)'
+  };
+  var UR_PATTERNS = [
+    [/^Page (\d+) bookmarked$/, 'صفحہ $1 محفوظ ہو گیا'], [/^Page (\d+)$/, 'صفحہ $1'], [/^Continue at page (\d+)$/, 'صفحہ $1 سے جاری رکھیں'],
+    [/^↩ Back to page (\d+)$/, '↩ واپس صفحہ $1'], [/^Enter a page from 1 to (\d+)$/, '1 سے $1 تک صفحہ نمبر لکھیں'],
+    [/^Share (\d+) pages$/, '$1 صفحات شیئر کریں'], [/^Latest (\d+)\. Tap one to play\.$/, 'تازہ $1 بیانات۔ چلانے کے لیے ٹیپ کریں۔'],
+    [/^Saved for offline reading: all (\d+) pages\.$/, 'آف لائن پڑھنے کے لیے محفوظ: تمام $1 صفحات۔'],
+    [/^Saving for offline reading: (\d+) of (\d+) pages\.$/, 'آف لائن کے لیے محفوظ ہو رہا ہے: $2 میں سے $1 صفحات۔'],
+    [/^App version (.+?) \((.+?)\)\. Book edition (\d+) \((.+?)\)\.$/, 'ایپ ورژن $1 ($2)۔ کتاب ایڈیشن $3 ($4)۔'],
+    [/^What's new in version (.+)$/, 'ورژن $1 میں نیا'],
+    [/^New edition\. Highlights were cleared on changed pages: (.+)$/, 'نیا ایڈیشن۔ بدلے ہوئے صفحات سے نشانات ہٹا دیے گئے: $1'],
+    [/^(.+) \((\d+) highlights?\)$/, '$1 ($2 نشان)']
+  ];
+  var lang = 'en';
+  function tr(s) {
+    if (lang !== 'ur' || typeof s !== 'string') return s;
+    if (UR[s]) return UR[s];
+    for (var i = 0; i < UR_PATTERNS.length; i++) if (UR_PATTERNS[i][0].test(s)) return s.replace(UR_PATTERNS[i][0], UR_PATTERNS[i][1]);
+    return s;
+  }
+  function applyLang() {                 // once at start: the page reloads when the language is changed
+    lang = S.lang === 'ur' ? 'ur' : 'en';
+    Array.prototype.forEach.call($('langSeg').children, function (b) { b.classList.toggle('on', b.dataset.lang === lang); });
+    if (lang !== 'ur') return;
+    document.documentElement.classList.add('ur');
+    $('pageBtn').innerHTML = 'صفحہ <span id="cur">1</span> / <span id="tot">1</span>';
+    $('gotoForm').querySelector('label').innerHTML = 'صفحہ نمبر (1 سے <span id="gotoMax"></span> تک)';
+    $('installIos').querySelector('ol').innerHTML = '<li>Safari میں نیچے <b>Share</b> بٹن دبائیں (Chrome میں اوپر دائیں جانب)۔</li><li>نیچے جا کر <b>Add to Home Screen</b> دبائیں۔</li><li><b>Add</b> دبائیں۔ پھر نئے آئیکن سے کھولیں۔</li>';
+    $('installAndroid').querySelector('ol').innerHTML = '<li>Chrome میں اوپر دائیں جانب <b>تین نقطوں</b> والا مینو دبائیں۔</li><li><b>Install app</b> یا <b>Add to Home screen</b> دبائیں۔</li>';
+    $('indexSearch').placeholder = tr('Search sections');
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, todo = [];
+    while ((n = w.nextNode())) { var k = n.nodeValue.trim(); if (k && UR[k] && !n.parentNode.closest('script,#langSeg')) todo.push([n, k]); }
+    todo.forEach(function (x) { x[0].nodeValue = x[0].nodeValue.replace(x[1], UR[x[1]]); });
+  }
+
 
   /* ---------- share a dua (pages as pictures + link) ---------- */
   var MAXSHARE = 10, shareFrom = 1, shareTo = 1, jpegs = {};
@@ -475,7 +623,7 @@
     for (var p = shareFrom; p <= shareTo; p++) {
       var f = document.createElement('figure'), im = document.createElement('img');
       im.src = pageSrc(p); im.alt = 'Page ' + p;
-      var cap = document.createElement('figcaption'); cap.textContent = 'Page ' + p;
+      var cap = document.createElement('figcaption'); cap.textContent = tr('Page ' + p);
       f.appendChild(im); f.appendChild(cap); box.appendChild(f);
     }
     box.scrollLeft = box.scrollWidth;
@@ -486,15 +634,15 @@
   function prepareShare() {
     var want = [], key = shareFrom + '-' + shareTo;
     for (var p = shareFrom; p <= shareTo; p++) want.push(pageJpeg(p));
-    $('shareGo').disabled = true; $('shareGo').textContent = 'Preparing...';
+    $('shareGo').disabled = true; $('shareGo').textContent = tr('Preparing...');
     Promise.all(want).then(function (files) {
       if (key !== shareFrom + '-' + shareTo) return;
       ready = { key: key, files: files };
-      $('shareGo').disabled = false; $('shareGo').textContent = 'Share ' + files.length + (files.length === 1 ? ' page' : ' pages');
+      $('shareGo').disabled = false; $('shareGo').textContent = tr('Share ' + files.length + (files.length === 1 ? ' page' : ' pages'));
     }, function () {
       if (key !== shareFrom + '-' + shareTo) return;
       ready = { key: key, files: null };
-      $('shareGo').disabled = false; $('shareGo').textContent = 'Share link';
+      $('shareGo').disabled = false; $('shareGo').textContent = tr('Share link');
     });
   }
   function shareLinkOnly() {
@@ -529,10 +677,10 @@
   }
   function loadBayans() {
     var msg = $('bayanMsg'), ul = $('bayanList');
-    if (!ul.children.length) msg.textContent = 'Loading the latest bayans...';
+    if (!ul.children.length) msg.textContent = tr('Loading the latest bayans...');
     fetch('api/bayans').then(function (r) { return r.json(); }).then(function (j) {
       if (!j.videos || !j.videos.length) throw new Error('empty');
-      msg.textContent = 'Latest ' + j.videos.length + '. Tap one to play.';
+      msg.textContent = tr('Latest ' + j.videos.length + '. Tap one to play.');
       ul.textContent = '';
       j.videos.forEach(function (v) {
         var li = document.createElement('li'), b = document.createElement('button');
@@ -544,7 +692,7 @@
         li.appendChild(b); ul.appendChild(li);
       });
     }).catch(function () {
-      if (!ul.children.length) msg.textContent = 'Could not load the bayans. They need an internet connection. Please try again later.';
+      if (!ul.children.length) msg.textContent = tr('Could not load the bayans. They need an internet connection. Please try again later.');
     });
   }
   function checkLive() {
@@ -569,10 +717,12 @@
     var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a;
   }
   function notifyUI(on, msg) {
-    $('notifyBtn').innerHTML = on ? '&#128276; Live notifications are on <small>(tap to turn off)</small>' : '&#128276; Notify me when a live majlis starts';
+    $('notifyBtn').innerHTML = lang === 'ur'
+      ? (on ? '&#128276; لائیو اطلاعات چالو ہیں <small>(بند کرنے کے لیے ٹیپ کریں)</small>' : '&#128276; لائیو مجلس شروع ہونے پر مجھے اطلاع دیں')
+      : (on ? '&#128276; Live notifications are on <small>(tap to turn off)</small>' : '&#128276; Notify me when a live majlis starts');
     $('notifyBtn').classList.toggle('on', !!on);
     $('notifyTest').hidden = !on;
-    $('notifyMsg').textContent = msg || '';
+    $('notifyMsg').textContent = tr(msg || '');
   }
   function pushPost(what, sub) {
     return fetch('/api/push/' + what, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub.toJSON ? sub.toJSON() : sub) })
@@ -614,8 +764,8 @@
       return caches.open('flags').then(function (c) { return c.put('/__test-pending', new Response(String(Date.now()))); })
         .catch(function () {}).then(function () { return pushPost('test', s); });
     }).then(function (j) {
-      $('notifyMsg').textContent = j.ok ? 'Test sent. It should arrive within a few seconds.' : 'The test could not be delivered. Turn notifications off and on again.';
-    }).catch(function () { $('notifyMsg').textContent = 'The test could not be sent. Please try again later.'; });
+      $('notifyMsg').textContent = tr(j.ok ? 'Test sent. It should arrive within a few seconds.' : 'The test could not be delivered. Turn notifications off and on again.');
+    }).catch(function () { $('notifyMsg').textContent = tr('The test could not be sent. Please try again later.'); });
   };
   /* Opening the app clears its old notifications and the number on the app icon (this phone only). */
   function clearAlerts() {
@@ -654,11 +804,11 @@
 
   /* ---------- offline copy ---------- */
   function offlineText(done) {
-    $('offlineInfo').textContent = done >= D.pages ? 'Saved for offline reading: all ' + D.pages + ' pages.'
-      : 'Saving for offline reading: ' + done + ' of ' + D.pages + ' pages.';
+    $('offlineInfo').textContent = tr(done >= D.pages ? 'Saved for offline reading: all ' + D.pages + ' pages.'
+      : 'Saving for offline reading: ' + done + ' of ' + D.pages + ' pages.');
   }
   function saveOffline() {
-    if (!('caches' in window) || !('serviceWorker' in navigator)) { $('offlineInfo').textContent = 'Offline reading is not supported in this browser.'; return; }
+    if (!('caches' in window) || !('serviceWorker' in navigator)) { $('offlineInfo').textContent = tr('Offline reading is not supported in this browser.'); return; }
     var name = 'pages-e' + D.edition, done = 0, next = 1;
     caches.open(name).then(function (cache) {
       function one() {
@@ -683,12 +833,12 @@
   /* ---------- start ---------- */
   function start(data) {
     D = data;
-    S = loadState(); migrate();
+    S = loadState(); migrate(); applyLang();
     if (/[?&]zones=1/.test(location.search)) document.body.classList.add('zones-debug');
     $('tot').textContent = D.pages; $('gotoMax').textContent = D.pages; $('gotoInput').max = D.pages;
     $('coverImg').src = pageSrc(1);
-    $('editionInfo').textContent = 'App version ' + APP_VERSION + ' (' + APP_DATE + '). Book edition ' + D.edition + ' (' +
-      new Date(D.editionDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ').';
+    $('editionInfo').textContent = tr('App version ' + APP_VERSION + ' (' + APP_DATE + '). Book edition ' + D.edition + ' (' +
+      new Date(D.editionDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ').');
     applyTheme();
     buildPages();
     reader.classList.toggle('paged', S.mode === 'paged');

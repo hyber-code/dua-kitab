@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dua Kitab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 
@@ -40,7 +40,7 @@
   <button id="bHome"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
   <button id="bIndex"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg><span>Index</span></button>
   <button id="bMarks"><svg viewBox="0 0 24 24"><path d="M5 4h9a2 2 0 0 1 2 2v14l-6.5-4L3 20V6a2 2 0 0 1 2-2z" fill="none" stroke-width="2"/><path d="M19 7v13l-2-1.2" fill="none" stroke-width="2" stroke-linecap="round"/></svg><span>Bookmarks</span></button>
-  <button id="bSave"><svg viewBox="0 0 24 24"><path class="fillable" d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" stroke-width="2"/></svg><span id="saveLbl">Save page</span></button>
+  <button id="bSave"><svg viewBox="0 0 24 24"><path class="fillable" d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" stroke-width="2"/></svg><span id="saveLbl">Save</span></button>
   <button id="bHl"><svg viewBox="0 0 24 24"><path d="M14.5 4.5 19.5 9.5 10 19H5v-5z" fill="none" stroke-width="2" stroke-linejoin="round"/><path d="M3 22h18" fill="none" stroke-width="2" stroke-linecap="round"/></svg><span>Highlight</span></button>
   <button id="bShare"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8 15.7 6.4M8.3 13.2l7.4 4.4" fill="none" stroke-width="2"/></svg><span>Share</span></button>
 </nav>
@@ -62,8 +62,16 @@
         <span class="ts">Latest talks on YouTube</span>
       </button>
     </div>
+    <div id="homeMarks" class="home-marks" hidden>
+      <h3>Your bookmarks</h3>
+      <div id="homeMarksList" class="chips"></div>
+    </div>
     <div class="home-actions">
-
+      <h3>Language / زبان</h3>
+      <div class="seg" id="langSeg">
+        <button data-lang="en">English</button>
+        <button data-lang="ur">اردو</button>
+      </div>
       <h3>Reading style</h3>
       <div class="seg" id="modeSeg">
         <button data-mode="scroll">Scroll</button>
@@ -210,6 +218,6 @@
 <div id="toast" hidden></div>
 <div id="scrim" hidden></div>
 
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
