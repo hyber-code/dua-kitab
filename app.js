@@ -413,49 +413,69 @@
     lastTap = now; lastX = e.clientX; lastY = e.clientY;
     document.body.classList.toggle('bars-off');
   });
-  /* Zoom. Double-tap jumps between normal and double size; a two-finger pinch sets any size from normal to 3x.
-     The page is really made larger (not the phone's own zoom), so the bars stay put and text stays sharp. */
-  var lastTap = 0, lastX = 0, lastY = 0, zoomHinted = false, Z = 1;
-  function setZoom(z, cx, cy, pg) {
-    z = Math.max(1, Math.min(3, z)); if (z < 1.1) z = 1;
+  /* Zoom. A two-finger pinch resizes the page smoothly, following the fingers, to any size from normal to 3x.
+     Double-tap glides between normal and double size. The page is really made larger (not the phone's own zoom),
+     so the bars stay put and text stays sharp. */
+  var lastTap = 0, lastX = 0, lastY = 0, zoomHinted = false, Z = 1, zoomAnim = 0;
+  function applyZoom(z, cx, cy, pg) {          // set the size now, keeping the spot under (cx, cy) in place
+    z = Math.max(1, Math.min(3, z));
     var sheet = pg.querySelector('.sheet'), r = sheet.getBoundingClientRect();
     var fx = (cx - r.left) / r.width, fy = (cy - r.top) / r.height;
     Z = z; reader.style.setProperty('--z', z);
-    var on = z > 1; reader.classList.toggle('zoom', on);
-    quiet = Date.now() + 600;
+    reader.classList.toggle('zoom', z > 1);
+    quiet = Date.now() + 700;
     var box = S.mode === 'paged' ? pg : reader;
-    if (!on && S.mode === 'paged') { pg.scrollLeft = 0; pg.scrollTop = 0; }
-    requestAnimationFrame(function () {
-      var r2 = sheet.getBoundingClientRect();
-      box.scrollLeft += r2.left + fx * r2.width - cx;
-      box.scrollTop += r2.top + fy * r2.height - cy;
-      if (!on && S.mode !== 'paged') reader.scrollLeft = 0;
-      setTimeout(function () { var p = computeCur(); if (p !== cur && S.mode !== 'paged') setCur(p); }, 650);
-    });
-    if (on && !zoomHinted) { zoomHinted = true; toast('Zoomed in. Double-tap or pinch to zoom out.'); }
+    var r2 = sheet.getBoundingClientRect();     // forces the new layout
+    box.scrollLeft += r2.left + fx * r2.width - cx;
+    box.scrollTop += r2.top + fy * r2.height - cy;
+  }
+  function settleZoom(pg) {                     // after the fingers lift or the glide ends
+    if (Z < 1.08) {
+      Z = 1; reader.style.setProperty('--z', 1); reader.classList.remove('zoom');
+      if (S.mode === 'paged') { pg.scrollLeft = 0; pg.scrollTop = 0; } else reader.scrollLeft = 0;
+    }
+    quiet = Date.now() + 600;
+    setTimeout(function () { var p = computeCur(); if (p !== cur && S.mode !== 'paged') setCur(p); }, 650);
+    if (Z > 1 && !zoomHinted) { zoomHinted = true; toast('Zoomed in. Double-tap or pinch to zoom out.'); }
+  }
+  function glideZoom(to, cx, cy, pg) {          // smooth change over about a fifth of a second
+    cancelAnimationFrame(zoomAnim);
+    var from = Z, t0 = performance.now(), ms = 220;
+    (function step(now) {
+      var k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      applyZoom(from + (to - from) * e, cx, cy, pg);
+      if (k < 1) zoomAnim = requestAnimationFrame(step); else settleZoom(pg);
+    })(t0);
   }
   function toggleZoom(e) {
     var pg = e.target.closest('.pg'); if (!pg) return;
-    setZoom(Z > 1 ? 1 : 2, e.clientX, e.clientY, pg);
+    glideZoom(Z > 1.05 ? 1 : 2, e.clientX, e.clientY, pg);
   }
-  var pinch = null;
+  var pinch = null, pinchFrame = 0;
   function spread(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy); }
   reader.addEventListener('touchstart', function (e) {
-    if (e.touches.length === 2 && !document.body.classList.contains('hl-on')) pinch = { d: spread(e.touches), z: Z, last: 0 };
+    if (e.touches.length !== 2 || document.body.classList.contains('hl-on')) return;
+    cancelAnimationFrame(zoomAnim);
+    var el = e.touches[0].target;
+    pinch = { d: spread(e.touches), z: Z, moved: false, pg: (el.closest && el.closest('.pg')) || pages[cur - 1] };
   }, { passive: true });
   reader.addEventListener('touchmove', function (e) {
     if (!pinch || e.touches.length !== 2) return;
     e.preventDefault();                                   // our zoom, not the phone's
-    pinch.last = spread(e.touches);
+    pinch.now = spread(e.touches);
     pinch.cx = (e.touches[0].clientX + e.touches[1].clientX) / 2; pinch.cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-    pinch.el = e.touches[0].target;
+    if (pinch.d < 10 || pinchFrame) return;
+    pinchFrame = requestAnimationFrame(function () {      // at most one resize per screen refresh
+      pinchFrame = 0;
+      if (!pinch) return;
+      pinch.moved = true;
+      applyZoom(pinch.z * pinch.now / pinch.d, pinch.cx, pinch.cy, pinch.pg);
+    });
   }, { passive: false });
   function endPinch(e) {
     if (!pinch || e.touches.length >= 2) return;
-    var p = pinch; pinch = null;
-    if (!p.last || p.d < 10) return;
-    var pg = (p.el && p.el.closest && p.el.closest('.pg')) || pages[cur - 1];
-    setZoom(p.z * p.last / p.d, p.cx, p.cy, pg); lastTap = 0;
+    var p = pinch; pinch = null; lastTap = 0;
+    if (p.moved) settleZoom(p.pg);
   }
   reader.addEventListener('touchend', endPinch); reader.addEventListener('touchcancel', endPinch);
   /* Counter: a plain count of recitations. It does not know which dua is being read, so there is no target. */
