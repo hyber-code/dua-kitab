@@ -225,7 +225,7 @@
     if (ticking || !D) return; ticking = true;
     requestAnimationFrame(function () {
       ticking = false;
-      if (Date.now() < quiet) return;
+      if (Date.now() < quiet || !touched) return;   // until the reader touches the screen, only the app itself moves the page
       var p = computeCur(); if (p !== cur) setCur(p);
     });
   }, { passive: true });
@@ -482,14 +482,18 @@
   var touched = false, armPending = false;
   function firstTouch() {
     if (touched) return; touched = true;
-    ['pointerdown', 'keydown', 'touchstart'].forEach(function (t) { document.removeEventListener(t, firstTouch, true); });
+    ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (t) { document.removeEventListener(t, firstTouch, true); });
     try {
       if (armPending && openPanel) history.pushState({ panel: openPanel }, '');
       else if (deepGuard && !openPanel) history.pushState({ guard: 1 }, '');
     } catch (e) {}
     armPending = false;
   }
-  ['pointerdown', 'keydown', 'touchstart'].forEach(function (t) { document.addEventListener(t, firstTouch, true); });
+  ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (t) { document.addEventListener(t, firstTouch, true); });
+  /* If the page layout settled late (slow start), put the reader back on the remembered page. */
+  window.addEventListener('load', function () {
+    setTimeout(function () { if (D && !touched && !reader.classList.contains('zoom')) { quiet = Date.now() + 500; goTo(cur); } }, 300);
+  });
   var deepGuard = false;
   function hidePanel() { if (!openPanel) return; if (openPanel === 'bayans') stopPlayer(); $(openPanel).hidden = true; $('scrim').hidden = true; openPanel = null; }
   function closePanel() {
