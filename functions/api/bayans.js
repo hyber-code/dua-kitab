@@ -31,7 +31,7 @@ function titleDate(t) {
 
 export async function onRequestGet(context) {
   const cache = caches.default;
-  const key = new Request(new URL('/api/bayans?v=2', context.request.url).toString());
+  const key = new Request(new URL('/api/bayans?v=3', context.request.url).toString());
   const hit = await cache.match(key);
   if (hit) return hit;
 
@@ -42,8 +42,12 @@ export async function onRequestGet(context) {
     const xml = await r.text();
     const videos = xml.split('<entry>').slice(1).map(function (e) {
       const id = tag(e, 'yt:videoId');
-      const title = tag(e, 'title'), created = tag(e, 'published');
-      return { id: id, title: title, published: titleDate(title) || created, created: created, thumb: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' };
+      const title = tag(e, 'title'), created = tag(e, 'published'), updated = tag(e, 'updated');
+      let when = titleDate(title) || created;
+      // A recording cannot be dated in the future: a title like "9 Dec" typed on 7 Dec is a typo.
+      // Then use YouTube's "updated" time (when the broadcast finished), or the entry date.
+      if (Date.parse(when) > Date.now() + 12 * 3600e3) when = (updated && Date.parse(updated) <= Date.now() ? updated : created);
+      return { id: id, title: title, published: when, created: created, thumb: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' };
     }).filter(function (v) { return /^[\w-]{11}$/.test(v.id); })
       .sort(function (a, b) { return (b.published.localeCompare(a.published)) || b.created.localeCompare(a.created); });
     res = new Response(JSON.stringify({ channel: 'https://www.youtube.com/channel/' + CHANNEL, updated: new Date().toISOString(), videos: videos }), {
