@@ -1067,9 +1067,13 @@
     Object.keys(S.audioPos).forEach(function (f) { if (!last || S.audioPos[f].at > S.audioPos[last].at) last = f; });
     var li = last && audioItems.filter(function (x) { return x.file === last; })[0];
     if (li && !q && !(audioCur && audioCur.file === li.file) && S.audioPos[last].at > S.resumeOff) {
-      var p = S.audioPos[last], card = document.createElement('button'); card.className = 'au-resume';
+      var p = S.audioPos[last], card = document.createElement('div'); card.className = 'au-resume'; card.setAttribute('role', 'button'); card.tabIndex = 0;
       var tx = document.createElement('span'); tx.className = 'au-rt';
-      var h1 = document.createElement('small'); h1.textContent = tr('Continue listening');
+      var h1 = document.createElement('small'); h1.className = 'au-rh';
+      var h1t = document.createElement('span'); h1t.textContent = tr('Continue listening'); h1.appendChild(h1t);
+      var x = document.createElement('button'); x.className = 'au-rx'; x.textContent = '✕'; x.setAttribute('aria-label', tr('Close'));
+      x.onclick = function (e) { e.stopPropagation(); S.resumeOff = Date.now(); save(); rb.textContent = ''; };   // the saved spot stays on the bayan's own card
+      h1.appendChild(x);
       var h2 = document.createElement('b'); h2.dir = 'auto';
       h2.textContent = new Date(li.date + 'T12:00:00Z').toLocaleDateString(loc, { day: 'numeric', month: 'short' }) + ' · ' + li.title;
       var h3 = document.createElement('small'); h3.dir = 'ltr'; h3.textContent = clock(p.t) + ' / ' + clock(p.d || li.secs);
@@ -1078,9 +1082,8 @@
       var pl = document.createElement('span'); pl.className = 'au-play'; pl.innerHTML = I_PLAY;
       card.appendChild(tx); card.appendChild(pl);
       card.onclick = function () { playAudio(li); renderAudio(); };
-      var x = document.createElement('button'); x.className = 'au-rx'; x.textContent = '✕'; x.setAttribute('aria-label', tr('Close'));
-      x.onclick = function (e) { e.stopPropagation(); S.resumeOff = Date.now(); save(); rb.textContent = ''; };   // the saved spot stays on the bayan's own card
-      rb.appendChild(card); rb.appendChild(x);
+      card.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.onclick(); } };
+      rb.appendChild(card);
     }
   }
   function openAudio(playFile) {
