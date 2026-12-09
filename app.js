@@ -16,7 +16,7 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var APP_VERSION = '1.5', APP_DATE = '9 Dec 2026';   // raise with every update people should know about
+  var APP_VERSION = '1.6', APP_DATE = '10 Dec 2026';   // raise with every update people should know about
   /* Version history. Newest first. For every update add an entry:
        v        internal order number (must go up)      ver / date   what people see
        items    1 to 3 short highlights for the pop-up  ur           the same in Urdu
@@ -24,6 +24,19 @@
      People who already used the app see the highlights of versions newer than the last one they saw, once,
      with a link to the full page. First-time visitors see nothing. */
   var WHATS_NEW = [
+    { v: 16, ver: '1.6', date: '10 Dec 2026',
+      items: ['Share any audio bayan on WhatsApp as an MP3 file.', 'Bookmark audio bayans. They appear under Bookmarks.', 'Continue listening: the app remembers where you stopped.'],
+      ur: ['کوئی بھی آڈیو بیان MP3 فائل کی صورت میں واٹس ایپ پر شیئر کریں۔', 'آڈیو بیانات بک مارک کریں۔ وہ بک مارکس میں نظر آئیں گے۔', 'سننا جاری رکھیں: ایپ یاد رکھتی ہے کہ آپ نے بیان کہاں روکا تھا۔'],
+      details: ['Share button on every audio bayan: sends the MP3 file with its title and date, for example on WhatsApp.',
+                'Bookmark button on every audio bayan. Bookmarked bayans are listed under Bookmarks, in their own "Audio bayans" heading. Tap one to play it.',
+                'Continue listening: the app remembers where you stopped a bayan, even after closing the app, and carries on from there.',
+                'Bayans you have already listened to are marked with a tick.',
+                'New light green audio player, and tidier buttons on each audio bayan.'],
+      detailsUr: ['ہر آڈیو بیان پر شیئر کا بٹن: MP3 فائل اس کے عنوان اور تاریخ کے ساتھ بھیجیں، مثلاً واٹس ایپ پر۔',
+                  'ہر آڈیو بیان پر بک مارک کا بٹن۔ بک مارک کیے گئے بیانات بک مارکس میں "آڈیو بیانات" کے عنوان کے نیچے نظر آئیں گے۔ چلانے کے لیے ٹیپ کریں۔',
+                  'سننا جاری رکھیں: ایپ یاد رکھتی ہے کہ آپ نے بیان کہاں روکا تھا، ایپ بند کرنے کے بعد بھی، اور وہیں سے آگے چلاتی ہے۔',
+                  'جو بیانات آپ سن چکے ہیں ان پر ✓ کا نشان لگ جاتا ہے۔',
+                  'نیا ہلکا سبز آڈیو پلیئر، اور ہر آڈیو بیان پر صاف ستھرے بٹن۔'] },
     { v: 15, ver: '1.5', date: '9 Dec 2026',
       items: ['Audio bayans: listen to the bayans as audio, or download them as MP3 files.', 'MP3 files also play on simple phones and MP3 players, without internet.'],
       ur: ['آڈیو بیانات: بیانات آڈیو کی صورت میں سنیں، یا MP3 فائل ڈاؤن لوڈ کریں۔', 'MP3 فائلیں سادہ موبائل اور MP3 پلیئر پر بھی، انٹرنیٹ کے بغیر چلتی ہیں۔'],
@@ -724,7 +737,7 @@
     'Search by date or title': 'تاریخ یا عنوان سے تلاش کریں', 'Nothing matches your search.': 'تلاش سے کچھ نہیں ملا۔', 'No audio bayans yet.': 'ابھی کوئی آڈیو بیان نہیں۔',
     'Loading...': 'لوڈ ہو رہا ہے...', 'Could not load the audio bayans. They need an internet connection.': 'آڈیو بیانات لوڈ نہیں ہو سکے۔ ان کے لیے انٹرنیٹ ضروری ہے۔',
     'Bookmark': 'بک مارک', 'This audio bayan is no longer available.': 'یہ آڈیو بیان اب دستیاب نہیں۔', 'Audio bayan bookmarked': 'آڈیو بیان محفوظ ہو گیا', 'No audio bayans bookmarked yet. Tap the bookmark icon on any audio bayan.': 'ابھی کوئی آڈیو بیان محفوظ نہیں۔ کسی بھی آڈیو بیان پر بک مارک کا نشان دبائیں۔',
-    'Continue listening': 'سننا جاری رکھیں', 'Resume': 'جاری رکھیں', 'Listened': 'سن لیا',
+    'Continue listening': 'سننا جاری رکھیں', 'Resume': 'جاری رکھیں', 'Listened': 'سن لیا', 'Ready to share': 'شیئر کے لیے تیار', 'Could not prepare the file. Check your internet.': 'فائل تیار نہیں ہو سکی۔ انٹرنیٹ چیک کریں۔',
     'Count': 'گنتی', 'tap to count': 'گننے کے لیے ٹیپ کریں', 'Reset': 'صفر', 'Count reset to zero': 'گنتی صفر کر دی گئی'
   };
   var UR_PATTERNS = [
@@ -893,6 +906,56 @@
     S.audioMarks.unshift({ file: it.file, date: it.date, title: it.title }); save(); toast('Audio bayan bookmarked'); return true;
   }
   var I_DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var I_SHARE = '<svg viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg>';
+  /* Share an audio bayan: fetch the MP3 once (with progress on the button), then hand the file to WhatsApp etc.
+     Phones only allow the share sheet straight after a tap, so a long download ends with a "Share" button to tap. */
+  var audioShareFile = null, audioShareBusy = false;
+  function audioShareText(it) {
+    var loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
+    return it.title + ' (' + new Date(it.date + 'T12:00:00Z').toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' }) + ')';
+  }
+  function audioShareLink(it) {
+    var text = audioShareText(it), url = SITE.replace(/\/$/, '') + it.url + '?dl=1';
+    if (navigator.share) return navigator.share({ title: it.title, text: text, url: url }).catch(function () {});
+    if (navigator.clipboard) return navigator.clipboard.writeText(text + '\n' + url).then(function () { toast('Link copied'); });
+    toast(url, null, null, 8000);
+  }
+  function audioShareNow(it, f) {
+    var data = { files: [f], title: it.title, text: audioShareText(it) };
+    navigator.share(data).catch(function (e) { if (e && e.name === 'NotAllowedError') toast('Ready to share', 'Share', function () { audioShareNow(it, f); }, 15000); });
+  }
+  function shareAudio(it, btn) {
+    var probe = typeof File === 'function' && new File([''], 'a.mp3', { type: 'audio/mpeg' });
+    if (!(navigator.canShare && probe && navigator.canShare({ files: [probe] }))) return audioShareLink(it);
+    if (audioShareFile && audioShareFile.key === it.file) return audioShareNow(it, audioShareFile.f);
+    if (audioShareBusy) return toast('Preparing...');
+    audioShareBusy = true; btn.classList.add('busy'); btn.style.setProperty('--p', '0%');
+    var t0 = Date.now();
+    fetch(it.url).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      var total = +r.headers.get('content-length') || it.mb * 1e6, got = 0, parts = [];
+      if (!r.body || !r.body.getReader) return r.blob();
+      var rd = r.body.getReader();
+      return (function pump() {
+        return rd.read().then(function (x) {
+          if (x.done) return new Blob(parts, { type: 'audio/mpeg' });
+          parts.push(x.value); got += x.value.length;
+          btn.style.setProperty('--p', Math.min(100, Math.round(100 * got / total)) + '%');
+          return pump();
+        });
+      })();
+    }).then(function (blob) {
+      var name = it.file.replace(/\s*\[[^\]]*\]/, '');                       // drop the [video id] from the name
+      var f = new File([blob], name, { type: 'audio/mpeg' });
+      audioShareFile = { key: it.file, f: f };
+      audioShareBusy = false; btn.classList.remove('busy');
+      if (Date.now() - t0 < 4000) audioShareNow(it, f);                      // quick: the tap still counts
+      else toast('Ready to share', 'Share', function () { audioShareNow(it, f); }, 15000);
+    }).catch(function () {
+      audioShareBusy = false; btn.classList.remove('busy');
+      toast('Could not prepare the file. Check your internet.', 'Share link', function () { audioShareLink(it); }, 8000);
+    });
+  }
   function fmtDur(s) { s = Math.round(s || 0); var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
     if (lang === 'ur') return h ? h + ' گھنٹے ' + m + ' منٹ' : m + ' منٹ';
     return h ? h + ' h ' + m + ' min' : m + ' min'; }
@@ -979,14 +1042,19 @@
       var btns = document.createElement('div'); btns.className = 'au-btns';
       var pb = document.createElement('button'); pb.className = 'au-play'; pb.setAttribute('aria-label', tr('Play')); pb.innerHTML = I_PLAY;
       pb.onclick = function () { playAudio(it); };
-      var dl = document.createElement('a'); dl.className = 'au-dl'; dl.href = it.url + (it.url.indexOf('?') < 0 ? '?dl=1' : '&dl=1'); dl.setAttribute('download', it.file);
-      dl.setAttribute('aria-label', tr('Download') + ' ' + Math.round(it.mb) + ' MB'); dl.innerHTML = I_DL;
-      var sz = document.createElement('small'); sz.dir = 'ltr'; sz.textContent = Math.round(it.mb) + ' MB'; dl.appendChild(sz);
-      btns.appendChild(pb); btns.appendChild(dl);
-      var mk = document.createElement('button'); mk.className = 'au-mark' + (isAudioMarked(it.file) ? ' on' : ''); mk.innerHTML = I_MARK;
+      btns.appendChild(pb);
+      var acts = document.createElement('div'); acts.className = 'au-acts';      // bookmark, share, download in one line
+      var mk = document.createElement('button'); mk.className = 'au-ic au-mark' + (isAudioMarked(it.file) ? ' on' : ''); mk.innerHTML = I_MARK;
       mk.setAttribute('aria-label', tr('Bookmark'));
       mk.onclick = function (e) { e.stopPropagation(); mk.classList.toggle('on', toggleAudioMark(it)); };
-      line.appendChild(mk);
+      var sh = document.createElement('button'); sh.className = 'au-ic au-share'; sh.innerHTML = I_SHARE;
+      sh.setAttribute('aria-label', tr('Share'));
+      sh.onclick = function (e) { e.stopPropagation(); shareAudio(it, sh); };
+      var dl = document.createElement('a'); dl.className = 'au-ic au-dl'; dl.href = it.url + (it.url.indexOf('?') < 0 ? '?dl=1' : '&dl=1'); dl.setAttribute('download', it.file);
+      dl.setAttribute('aria-label', tr('Download') + ' ' + Math.round(it.mb) + ' MB'); dl.innerHTML = I_DL;
+      var sz = document.createElement('small'); sz.className = 'au-mb'; sz.dir = 'ltr'; sz.textContent = Math.round(it.mb) + ' MB';
+      acts.appendChild(mk); acts.appendChild(sh); acts.appendChild(dl); acts.appendChild(sz);
+      info.appendChild(acts);
       row.appendChild(badge); row.appendChild(info); row.appendChild(btns); box.appendChild(row);
     });
     markPlaying();
