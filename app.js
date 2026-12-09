@@ -862,7 +862,8 @@
   $('miniClose').onclick = stopAudio;
   function playAudio(it, row) {
     var a = $('audioEl'); a.src = it.url; a.play().catch(function () {});
-    $('miniTitle').textContent = it.date + ' ' + it.day + ' · ' + it.title; $('miniPlayer').hidden = false;
+    var dt = new Date(it.date + 'T12:00:00Z'), loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
+    $('miniTitle').textContent = dt.toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + it.title; $('miniPlayer').hidden = false;
     Array.prototype.forEach.call(document.querySelectorAll('.au-row.playing'), function (r) { r.classList.remove('playing'); });
     row.classList.add('playing');
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: it.date + ' ' + it.title, artist: 'Shaykh Maulana Hafiz Syed Salman Ahmed', album: 'Imani Majalis',
@@ -881,7 +882,9 @@
       var dt = new Date(it.date + 'T12:00:00Z'), loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
       var d = document.createElement('b'); d.textContent = dt.toLocaleDateString(loc, { day: 'numeric', month: 'short' }) + ' · ' + dt.toLocaleDateString(loc, { weekday: lang === 'ur' ? 'long' : 'short' });
       var t = document.createElement('span'); t.dir = 'auto'; t.textContent = it.title;
-      var meta = document.createElement('small'); meta.textContent = fmtDur(it.secs) + ' · ' + Math.round(it.mb) + ' MB'; meta.dir = 'ltr';
+      var meta = document.createElement('small');
+      if (lang === 'ur') { meta.dir = 'rtl'; meta.textContent = fmtDur(it.secs) + ' · ' + Math.round(it.mb) + ' ایم بی'; }
+      else { meta.dir = 'ltr'; meta.textContent = fmtDur(it.secs) + ' · ' + Math.round(it.mb) + ' MB'; }
       info.appendChild(d); info.appendChild(t); info.appendChild(meta);
       var btns = document.createElement('div'); btns.className = 'au-btns';
       var pb = document.createElement('button'); pb.className = 'au-play'; pb.setAttribute('aria-label', tr('Play')); pb.innerHTML = '&#9654;';
