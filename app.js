@@ -980,7 +980,7 @@
     else if (a.currentTime > 10) S.audioPos[audioCur.file] = { t: Math.floor(a.currentTime), d: Math.round(d), at: Date.now() };
     save(); renderResume();
   }
-  function stopAudio() { savePos(); var a = $('audioEl'); a.pause(); a.removeAttribute('src'); a.load(); audioCur = null; $('miniPlayer').hidden = true; markPlaying(); }
+  function stopAudio() { savePos(); var a = $('audioEl'); a.pause(); a.removeAttribute('src'); a.load(); audioCur = null; $('miniPlayer').hidden = true; markPlaying(); renderResume(); }
   $('miniClose').onclick = stopAudio;
   $('miniPlay').onclick = function () { var a = $('audioEl'); if (a.paused) a.play().catch(function () {}); else a.pause(); };
   $('miniBack').onclick = function () { var a = $('audioEl'); a.currentTime = Math.max(0, a.currentTime - 15); };
@@ -1075,14 +1075,14 @@
     renderResume(q);
   }
   var resumeSig = '';
-  function renderResume(q) {                 // the 'Continue listening' card: most recent bayan, hidden while it plays
+  function renderResume(q) {                 // the 'Continue listening' card: most recent bayan, only when the player is closed
     if (q === undefined) q = $('audioSearch').value.trim();
     var loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
     var rb = $('audioResume');
     var last = null;
     Object.keys(S.audioPos).forEach(function (f) { if (!last || S.audioPos[f].at > S.audioPos[last].at) last = f; });
     var li = last && audioItems.filter(function (x) { return x.file === last; })[0];
-    var show = li && !q && !(audioCur && audioCur.file === li.file) && S.audioPos[last].at > S.resumeOff;
+    var show = li && !q && !audioCur && S.audioPos[last].at > S.resumeOff;   // only while the player is closed
     var sig = show ? last + '|' + S.audioPos[last].t + '|' + lang : '';
     if (sig === resumeSig && rb.childNodes.length === (sig ? 1 : 0)) return;
     resumeSig = sig; rb.textContent = '';
