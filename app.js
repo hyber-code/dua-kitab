@@ -16,7 +16,7 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var APP_VERSION = '1.4', APP_DATE = '6 Dec 2026';   // raise with every update people should know about
+  var APP_VERSION = '1.5', APP_DATE = '9 Dec 2026';   // raise with every update people should know about
   /* Version history. Newest first. For every update add an entry:
        v        internal order number (must go up)      ver / date   what people see
        items    1 to 3 short highlights for the pop-up  ur           the same in Urdu
@@ -24,6 +24,21 @@
      People who already used the app see the highlights of versions newer than the last one they saw, once,
      with a link to the full page. First-time visitors see nothing. */
   var WHATS_NEW = [
+    { v: 15, ver: '1.5', date: '9 Dec 2026',
+      items: ['Audio bayans: listen to the bayans as audio, or download them as MP3 files.', 'MP3 files also play on simple phones and MP3 players, without internet.'],
+      ur: ['آڈیو بیانات: بیانات آڈیو کی صورت میں سنیں، یا MP3 فائل ڈاؤن لوڈ کریں۔', 'MP3 فائلیں سادہ موبائل اور MP3 پلیئر پر بھی، انٹرنیٹ کے بغیر چلتی ہیں۔'],
+      details: ['New "Audio bayans" section on the main page.',
+                'Play any bayan as audio inside the app, with a player that can pause and skip back or forward 15 seconds.',
+                'Download any bayan as an MP3 file, labelled with its date and day, to keep on your phone or share.',
+                'MP3 files also play on simple phones and MP3 players, without internet.',
+                'Bayans are listed by month, newest first, with a search by date or title.',
+                'The LIVE badge is now more accurate.'],
+      detailsUr: ['مرکزی صفحے پر نیا "آڈیو بیانات" کا حصہ۔',
+                  'کوئی بھی بیان ایپ کے اندر آڈیو کی صورت میں سنیں۔ پلیئر میں روکنے اور 15 سیکنڈ آگے پیچھے کرنے کی سہولت ہے۔',
+                  'کوئی بھی بیان MP3 فائل کی صورت میں ڈاؤن لوڈ کریں، جس پر تاریخ اور دن لکھا ہو، تاکہ فون میں رکھیں یا آگے بھیجیں۔',
+                  'MP3 فائلیں سادہ موبائل اور MP3 پلیئر پر بھی، انٹرنیٹ کے بغیر چلتی ہیں۔',
+                  'بیانات مہینے کے حساب سے، تازہ ترین سب سے اوپر، تاریخ یا عنوان سے تلاش کی سہولت کے ساتھ۔',
+                  'LIVE کا نشان اب زیادہ درست ہے۔'] },
     { v: 14, ver: '1.4', date: '6 Dec 2026',
       items: ['Counter: tap "Count" while reading to count your recitations.', 'A "What\'s new" page listing every update.'],
       ur: ['گنتی: پڑھتے وقت "گنتی" دبائیں اور اپنی تسبیحات گنیں۔', '"نیا کیا ہے" کا صفحہ، جس میں ہر تبدیلی درج ہے۔'],
