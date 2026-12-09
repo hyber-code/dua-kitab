@@ -1,8 +1,8 @@
 /* Dua Kitab service worker: makes the app work offline.
    Page images: saved once, then always read from the phone.
    App files: fresh copy when online, saved copy when offline. */
-var SHELL = 'shell-v22';
-var SHELL_FILES = ['./', 'index.html', 'style.css?v=18', 'app.js?v=21', 'data.json', 'manifest.webmanifest',
+var SHELL = 'shell-v23';
+var SHELL_FILES = ['./', 'index.html', 'style.css?v=19', 'app.js?v=22', 'data.json', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/qr.svg'];
 
 self.addEventListener('install', function (e) {
@@ -45,6 +45,7 @@ function appFile(req) {
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (/\.mp3(\?|$)/i.test(req.url) || req.headers.has('range')) return;   // audio streams straight from the network
   e.respondWith(/\/pages\/e\d+\//.test(req.url) ? pageImage(req) : appFile(req));
 });
 

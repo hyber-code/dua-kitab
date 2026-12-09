@@ -509,7 +509,7 @@
   /* Screens and the Back button.
      History: [base] = main page level, [guard] = reading the book, [panel] = a screen on top.
      The main page (home) is the root: Bayans etc. return to it; Back on it asks before closing. */
-  var HOME_CHILD = { bayans: 1, appShare: 1, install: 1, changes: 1 };
+  var HOME_CHILD = { bayans: 1, appShare: 1, install: 1, changes: 1, audio: 1 };
   var closing = false, leaving = false;
   function showPanel(id) {
     var had = !!openPanel && openPanel !== 'exitDlg';   // the close question has no history entry of its own
@@ -541,7 +541,7 @@
     setTimeout(function () { if (D && !touched && !reader.classList.contains('zoom')) { quiet = Date.now() + 500; goTo(cur); } }, 300);
   });
   var deepGuard = false;
-  function hidePanel() { if (!openPanel) return; if (openPanel === 'bayans') stopPlayer(); $(openPanel).hidden = true; $('scrim').hidden = true; openPanel = null; }
+  function hidePanel() { if (!openPanel) return; if (openPanel === 'bayans') stopPlayer(); if (openPanel === 'audio') stopAudio(); $(openPanel).hidden = true; $('scrim').hidden = true; openPanel = null; }
   function closePanel() {
     if (!openPanel) return;
     if (openPanel === 'exitDlg' || HOME_CHILD[openPanel]) { showHome(); return; }
@@ -691,6 +691,10 @@
     'Introduction': 'تعارف', '↩ Back to Contents': '↩ واپس فہرست', 'Search sections': 'حصے تلاش کریں', 'Open Bayans': 'بیانات کھولیں',
     'Name for this bookmark (for example: After Fajr)': 'اس بک مارک کا نام (مثلاً: فجر کے بعد)',
     "What's new": 'نیا کیا ہے', 'See all changes': 'تمام تبدیلیاں دیکھیں', "See what's new": 'دیکھیں نیا کیا ہے', 'Version': 'ورژن',
+    'Audio bayans': 'آڈیو بیانات', 'Listen or download': 'سنیں یا ڈاؤن لوڈ کریں', 'Play': 'چلائیں', 'Download': 'ڈاؤن لوڈ',
+    'Play here, or download the MP3 to keep on your phone. MP3 files also play on simple phones and MP3 players.': 'یہاں سنیں، یا MP3 ڈاؤن لوڈ کر کے اپنے فون میں رکھیں۔ MP3 فائلیں سادہ موبائل اور MP3 پلیئر پر بھی چلتی ہیں۔',
+    'Search by date or title': 'تاریخ یا عنوان سے تلاش کریں', 'Nothing matches your search.': 'تلاش سے کچھ نہیں ملا۔', 'No audio bayans yet.': 'ابھی کوئی آڈیو بیان نہیں۔',
+    'Loading...': 'لوڈ ہو رہا ہے...', 'Could not load the audio bayans. They need an internet connection.': 'آڈیو بیانات لوڈ نہیں ہو سکے۔ ان کے لیے انٹرنیٹ ضروری ہے۔',
     'Count': 'گنتی', 'tap to count': 'گننے کے لیے ٹیپ کریں', 'Reset': 'صفر', 'Count reset to zero': 'گنتی صفر کر دی گئی'
   };
   var UR_PATTERNS = [
@@ -720,7 +724,7 @@
     $('gotoForm').querySelector('label').innerHTML = 'صفحہ نمبر (1 سے <span id="gotoMax"></span> تک)';
     $('installIos').querySelector('ol').innerHTML = '<li>Safari میں نیچے <b>Share</b> بٹن دبائیں (Chrome میں اوپر دائیں جانب)۔</li><li>نیچے جا کر <b>Add to Home Screen</b> دبائیں۔</li><li><b>Add</b> دبائیں۔ پھر نئے آئیکن سے کھولیں۔</li>';
     $('installAndroid').querySelector('ol').innerHTML = '<li>Chrome میں اوپر دائیں جانب <b>تین نقطوں</b> والا مینو دبائیں۔</li><li><b>Install app</b> یا <b>Add to Home screen</b> دبائیں۔</li>';
-    $('indexSearch').placeholder = tr('Search sections');
+    $('indexSearch').placeholder = tr('Search sections'); $('audioSearch').placeholder = tr('Search by date or title');
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, todo = [];
     while ((n = w.nextNode())) { var k = n.nodeValue.trim(); if (k && UR[k] && !n.parentNode.closest('script,#langSeg')) todo.push([n, k]); }
     todo.forEach(function (x) { x[0].nodeValue = x[0].nodeValue.replace(x[1], UR[x[1]]); });
@@ -847,6 +851,56 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkLive(); });
   function openBayans() { showPanel('bayans'); loadBayans(); checkLive(); refreshNotify(); }
   $('hBayans').onclick = openBayans;
+
+  /* ---------- audio bayans (MP3: play, or download to the phone) ---------- */
+  var audioItems = [];
+  function fmtDur(s) { s = Math.round(s || 0); var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? h + ' h ' + m + ' min' : m + ' min'; }
+  function stopAudio() { var a = $('audioEl'); a.pause(); a.removeAttribute('src'); a.load(); $('miniPlayer').hidden = true;
+    Array.prototype.forEach.call(document.querySelectorAll('.au-row.playing'), function (r) { r.classList.remove('playing'); }); }
+  $('miniClose').onclick = stopAudio;
+  function playAudio(it, row) {
+    var a = $('audioEl'); a.src = it.url; a.play().catch(function () {});
+    $('miniTitle').textContent = it.date + ' ' + it.day + ' · ' + it.title; $('miniPlayer').hidden = false;
+    Array.prototype.forEach.call(document.querySelectorAll('.au-row.playing'), function (r) { r.classList.remove('playing'); });
+    row.classList.add('playing');
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: it.date + ' ' + it.title, artist: 'Shaykh Maulana Hafiz Syed Salman Ahmed', album: 'Imani Majalis',
+      artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+  }
+  function renderAudio() {
+    var q = $('audioSearch').value.trim().toLowerCase(), box = $('audioList'); box.textContent = '';
+    var month = '', n = 0, list;
+    audioItems.forEach(function (it) {
+      if (q && (it.date + ' ' + it.day + ' ' + it.title).toLowerCase().indexOf(q) < 0) return;
+      n++;
+      var m = new Date(it.date + 'T12:00:00Z').toLocaleDateString(lang === 'ur' ? 'ur-PK' : 'en-GB', { month: 'long', year: 'numeric' });
+      if (m !== month) { month = m; var h = document.createElement('h3'); h.className = 'list-h'; h.textContent = m; box.appendChild(h); list = document.createElement('div'); box.appendChild(list); }
+      var row = document.createElement('div'); row.className = 'au-row';
+      var info = document.createElement('div'); info.className = 'au-info';
+      var d = document.createElement('b'); d.textContent = it.date.slice(8) + ' ' + new Date(it.date + 'T12:00:00Z').toLocaleDateString(lang === 'ur' ? 'ur-PK' : 'en-GB', { month: 'short' }) + ' · ' + it.day;
+      var t = document.createElement('span'); t.dir = 'auto'; t.textContent = it.title;
+      var meta = document.createElement('small'); meta.textContent = fmtDur(it.secs) + ' · ' + Math.round(it.mb) + ' MB';
+      info.appendChild(d); info.appendChild(t); info.appendChild(meta);
+      var btns = document.createElement('div'); btns.className = 'au-btns';
+      var pb = document.createElement('button'); pb.className = 'au-play'; pb.setAttribute('aria-label', tr('Play')); pb.innerHTML = '&#9654;';
+      pb.onclick = function () { playAudio(it, row); };
+      var dl = document.createElement('a'); dl.className = 'au-dl'; dl.href = it.url + (it.url.indexOf('?') < 0 ? '?dl=1' : '&dl=1'); dl.setAttribute('download', it.file);
+      dl.textContent = tr('Download'); var sz = document.createElement('small'); sz.textContent = Math.round(it.mb) + ' MB'; dl.appendChild(sz);
+      btns.appendChild(pb); btns.appendChild(dl);
+      row.appendChild(info); row.appendChild(btns); list.appendChild(row);
+    });
+    $('audioMsg').textContent = n ? '' : tr(audioItems.length ? 'Nothing matches your search.' : 'No audio bayans yet.');
+  }
+  function openAudio() {
+    showPanel('audio');
+    if (audioItems.length) return renderAudio();
+    $('audioMsg').textContent = tr('Loading...');
+    fetch('/api/audio').then(function (r) { return r.json(); }).then(function (j) {
+      audioItems = (j.items || []).sort(function (a, b) { return b.date.localeCompare(a.date) || b.file.localeCompare(a.file); });
+      renderAudio();
+    }).catch(function () { $('audioMsg').textContent = tr('Could not load the audio bayans. They need an internet connection.'); });
+  }
+  $('hAudio').onclick = openAudio;
+  $('audioSearch').oninput = renderAudio;
 
   /* ---------- live-majlis notifications ---------- */
   function pushOK() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
