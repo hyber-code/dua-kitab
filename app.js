@@ -854,7 +854,9 @@
 
   /* ---------- audio bayans (MP3: play, or download to the phone) ---------- */
   var audioItems = [];
-  function fmtDur(s) { s = Math.round(s || 0); var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? h + ' h ' + m + ' min' : m + ' min'; }
+  function fmtDur(s) { s = Math.round(s || 0); var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+    if (lang === 'ur') return h ? h + ' گھنٹے ' + m + ' منٹ' : m + ' منٹ';
+    return h ? h + ' h ' + m + ' min' : m + ' min'; }
   function stopAudio() { var a = $('audioEl'); a.pause(); a.removeAttribute('src'); a.load(); $('miniPlayer').hidden = true;
     Array.prototype.forEach.call(document.querySelectorAll('.au-row.playing'), function (r) { r.classList.remove('playing'); }); }
   $('miniClose').onclick = stopAudio;
@@ -876,15 +878,16 @@
       if (m !== month) { month = m; var h = document.createElement('h3'); h.className = 'list-h'; h.textContent = m; box.appendChild(h); list = document.createElement('div'); box.appendChild(list); }
       var row = document.createElement('div'); row.className = 'au-row';
       var info = document.createElement('div'); info.className = 'au-info';
-      var d = document.createElement('b'); d.textContent = it.date.slice(8) + ' ' + new Date(it.date + 'T12:00:00Z').toLocaleDateString(lang === 'ur' ? 'ur-PK' : 'en-GB', { month: 'short' }) + ' · ' + it.day;
+      var dt = new Date(it.date + 'T12:00:00Z'), loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
+      var d = document.createElement('b'); d.textContent = dt.toLocaleDateString(loc, { day: 'numeric', month: 'short' }) + ' · ' + dt.toLocaleDateString(loc, { weekday: lang === 'ur' ? 'long' : 'short' });
       var t = document.createElement('span'); t.dir = 'auto'; t.textContent = it.title;
-      var meta = document.createElement('small'); meta.textContent = fmtDur(it.secs) + ' · ' + Math.round(it.mb) + ' MB';
+      var meta = document.createElement('small'); meta.textContent = fmtDur(it.secs) + ' · ' + Math.round(it.mb) + ' MB'; meta.dir = 'ltr';
       info.appendChild(d); info.appendChild(t); info.appendChild(meta);
       var btns = document.createElement('div'); btns.className = 'au-btns';
       var pb = document.createElement('button'); pb.className = 'au-play'; pb.setAttribute('aria-label', tr('Play')); pb.innerHTML = '&#9654;';
       pb.onclick = function () { playAudio(it, row); };
       var dl = document.createElement('a'); dl.className = 'au-dl'; dl.href = it.url + (it.url.indexOf('?') < 0 ? '?dl=1' : '&dl=1'); dl.setAttribute('download', it.file);
-      dl.textContent = tr('Download'); var sz = document.createElement('small'); sz.textContent = Math.round(it.mb) + ' MB'; dl.appendChild(sz);
+      dl.textContent = tr('Download'); var sz = document.createElement('small'); sz.textContent = Math.round(it.mb) + ' MB'; sz.dir = 'ltr'; dl.appendChild(sz);
       btns.appendChild(pb); btns.appendChild(dl);
       row.appendChild(info); row.appendChild(btns); list.appendChild(row);
     });

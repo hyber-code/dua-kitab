@@ -276,3 +276,4 @@ html.dark .au-dl{color:#86efac;border-color:#86efac}
 .mini-top button{padding:6px 10px;border-radius:8px;background:var(--line)}
 .mini audio{width:100%;height:40px}
 html.ur .au-info{text-align:right}
+html.ur .au-info small{text-align:right}
