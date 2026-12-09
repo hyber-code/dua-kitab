@@ -137,6 +137,7 @@
       audioPos: s.audioPos && typeof s.audioPos === 'object' ? s.audioPos : {},   // file -> {t, d, at}
       audioDone: s.audioDone && typeof s.audioDone === 'object' ? s.audioDone : {},
       audioMarks: Array.isArray(s.audioMarks) ? s.audioMarks : [],   // bookmarked audio bayans: [{file, date, title}]
+      resumeOff: s.resumeOff > 0 ? s.resumeOff : 0,   // 'Continue listening' card closed; shows again after newer listening
       hintAt: s.hintAt || 0
     };
   }
@@ -1065,7 +1066,7 @@
     var last = null;
     Object.keys(S.audioPos).forEach(function (f) { if (!last || S.audioPos[f].at > S.audioPos[last].at) last = f; });
     var li = last && audioItems.filter(function (x) { return x.file === last; })[0];
-    if (li && !q && !(audioCur && audioCur.file === li.file)) {
+    if (li && !q && !(audioCur && audioCur.file === li.file) && S.audioPos[last].at > S.resumeOff) {
       var p = S.audioPos[last], card = document.createElement('button'); card.className = 'au-resume';
       var tx = document.createElement('span'); tx.className = 'au-rt';
       var h1 = document.createElement('small'); h1.textContent = tr('Continue listening');
@@ -1077,7 +1078,9 @@
       var pl = document.createElement('span'); pl.className = 'au-play'; pl.innerHTML = I_PLAY;
       card.appendChild(tx); card.appendChild(pl);
       card.onclick = function () { playAudio(li); renderAudio(); };
-      rb.appendChild(card);
+      var x = document.createElement('button'); x.className = 'au-rx'; x.textContent = '✕'; x.setAttribute('aria-label', tr('Close'));
+      x.onclick = function (e) { e.stopPropagation(); S.resumeOff = Date.now(); save(); rb.textContent = ''; };   // the saved spot stays on the bayan's own card
+      rb.appendChild(card); rb.appendChild(x);
     }
   }
   function openAudio(playFile) {
