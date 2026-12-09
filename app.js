@@ -853,47 +853,82 @@
   $('hBayans').onclick = openBayans;
 
   /* ---------- audio bayans (MP3: play, or download to the phone) ---------- */
-  var audioItems = [];
+  var audioItems = [], audioCur = null, seeking = false;
+  var I_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  var I_PAUSE = '<svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>';
+  var I_DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function fmtDur(s) { s = Math.round(s || 0); var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
     if (lang === 'ur') return h ? h + ' گھنٹے ' + m + ' منٹ' : m + ' منٹ';
     return h ? h + ' h ' + m + ' min' : m + ' min'; }
-  function stopAudio() { var a = $('audioEl'); a.pause(); a.removeAttribute('src'); a.load(); $('miniPlayer').hidden = true;
-    Array.prototype.forEach.call(document.querySelectorAll('.au-row.playing'), function (r) { r.classList.remove('playing'); }); }
+  function clock(t) { t = Math.max(0, Math.floor(t || 0)); var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60;
+    return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; }
+  function markPlaying() {
+    var a = $('audioEl'), on = !a.paused;
+    $('miniPlayer').classList.toggle('on', on);
+    Array.prototype.forEach.call(document.querySelectorAll('.au-row'), function (r) {
+      var me = audioCur && r.dataset.file === audioCur.file;
+      r.classList.toggle('playing', !!me);
+      r.querySelector('.au-play').innerHTML = me && on ? I_PAUSE : I_PLAY;
+    });
+  }
+  function stopAudio() { var a = $('audioEl'); a.pause(); a.removeAttribute('src'); a.load(); audioCur = null; $('miniPlayer').hidden = true; markPlaying(); }
   $('miniClose').onclick = stopAudio;
-  function playAudio(it, row) {
-    var a = $('audioEl'); a.src = it.url; a.play().catch(function () {});
+  $('miniPlay').onclick = function () { var a = $('audioEl'); if (a.paused) a.play().catch(function () {}); else a.pause(); };
+  $('miniBack').onclick = function () { var a = $('audioEl'); a.currentTime = Math.max(0, a.currentTime - 15); };
+  $('miniFwd').onclick = function () { var a = $('audioEl'); if (a.duration) a.currentTime = Math.min(a.duration - 1, a.currentTime + 15); };
+  (function () {
+    var a = $('audioEl'), seek = $('miniSeek');
+    function tick() {
+      $('miniCur').textContent = clock(a.currentTime); $('miniDur').textContent = clock(a.duration || (audioCur && audioCur.secs));
+      var d = a.duration || (audioCur && audioCur.secs) || 0;
+      if (!seeking && d) { seek.value = Math.round(1000 * a.currentTime / d); }
+      seek.style.setProperty('--p', (seek.value / 10) + '%');
+    }
+    ['timeupdate', 'loadedmetadata', 'durationchange'].forEach(function (ev) { a.addEventListener(ev, tick); });
+    ['play', 'pause', 'ended'].forEach(function (ev) { a.addEventListener(ev, markPlaying); });
+    seek.addEventListener('input', function () { seeking = true; var d = a.duration || 0; $('miniCur').textContent = clock(d * seek.value / 1000); seek.style.setProperty('--p', (seek.value / 10) + '%'); });
+    seek.addEventListener('change', function () { var d = a.duration || 0; if (d) a.currentTime = d * seek.value / 1000; seeking = false; });
+  })();
+  function playAudio(it) {
+    var a = $('audioEl');
+    if (audioCur && audioCur.file === it.file) { if (a.paused) a.play().catch(function () {}); else a.pause(); return; }
+    audioCur = it; a.src = it.url; a.play().catch(function () {});
     var dt = new Date(it.date + 'T12:00:00Z'), loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
-    $('miniTitle').textContent = dt.toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + it.title; $('miniPlayer').hidden = false;
-    Array.prototype.forEach.call(document.querySelectorAll('.au-row.playing'), function (r) { r.classList.remove('playing'); });
-    row.classList.add('playing');
+    $('miniTitle').textContent = dt.toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + it.title;
+    $('miniPlayer').hidden = false; $('miniSeek').value = 0; markPlaying();
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: it.date + ' ' + it.title, artist: 'Shaykh Maulana Hafiz Syed Salman Ahmed', album: 'Imani Majalis',
       artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
   }
   function renderAudio() {
     var q = $('audioSearch').value.trim().toLowerCase(), box = $('audioList'); box.textContent = '';
-    var month = '', n = 0, list;
+    var month = '', n = 0, loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
     audioItems.forEach(function (it) {
       if (q && (it.date + ' ' + it.day + ' ' + it.title).toLowerCase().indexOf(q) < 0) return;
       n++;
-      var m = new Date(it.date + 'T12:00:00Z').toLocaleDateString(lang === 'ur' ? 'ur-PK' : 'en-GB', { month: 'long', year: 'numeric' });
-      if (m !== month) { month = m; var h = document.createElement('h3'); h.className = 'list-h'; h.textContent = m; box.appendChild(h); list = document.createElement('div'); box.appendChild(list); }
-      var row = document.createElement('div'); row.className = 'au-row';
+      var dt = new Date(it.date + 'T12:00:00Z');
+      var m = dt.toLocaleDateString(loc, { month: 'long', year: 'numeric' });
+      if (m !== month) { month = m; var h = document.createElement('h3'); h.className = 'au-month'; h.textContent = m; box.appendChild(h); }
+      var row = document.createElement('div'); row.className = 'au-row'; row.dataset.file = it.file;
+      var badge = document.createElement('div'); badge.className = 'au-date';
+      var bd = document.createElement('b'); bd.textContent = dt.toLocaleDateString(loc, { day: 'numeric' });
+      var bm = document.createElement('span'); bm.textContent = dt.toLocaleDateString(loc, { month: 'short' });
+      var bw = document.createElement('small'); bw.textContent = dt.toLocaleDateString(loc, { weekday: 'short' });
+      badge.appendChild(bd); badge.appendChild(bm); badge.appendChild(bw);
       var info = document.createElement('div'); info.className = 'au-info';
-      var dt = new Date(it.date + 'T12:00:00Z'), loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
-      var d = document.createElement('b'); d.textContent = dt.toLocaleDateString(loc, { day: 'numeric', month: 'short' }) + ' · ' + dt.toLocaleDateString(loc, { weekday: lang === 'ur' ? 'long' : 'short' });
-      var t = document.createElement('span'); t.dir = 'auto'; t.textContent = it.title;
-      var meta = document.createElement('small');
-      if (lang === 'ur') { meta.dir = 'rtl'; meta.textContent = fmtDur(it.secs) + ' · ' + Math.round(it.mb) + ' ایم بی'; }
-      else { meta.dir = 'ltr'; meta.textContent = fmtDur(it.secs) + ' · ' + Math.round(it.mb) + ' MB'; }
-      info.appendChild(d); info.appendChild(t); info.appendChild(meta);
+      var t = document.createElement('b'); t.dir = 'auto'; t.textContent = it.title;
+      var meta = document.createElement('small'); meta.dir = lang === 'ur' ? 'rtl' : 'ltr';
+      meta.textContent = fmtDur(it.secs);
+      info.appendChild(t); info.appendChild(meta);
       var btns = document.createElement('div'); btns.className = 'au-btns';
-      var pb = document.createElement('button'); pb.className = 'au-play'; pb.setAttribute('aria-label', tr('Play')); pb.innerHTML = '&#9654;';
-      pb.onclick = function () { playAudio(it, row); };
+      var pb = document.createElement('button'); pb.className = 'au-play'; pb.setAttribute('aria-label', tr('Play')); pb.innerHTML = I_PLAY;
+      pb.onclick = function () { playAudio(it); };
       var dl = document.createElement('a'); dl.className = 'au-dl'; dl.href = it.url + (it.url.indexOf('?') < 0 ? '?dl=1' : '&dl=1'); dl.setAttribute('download', it.file);
-      dl.textContent = tr('Download'); var sz = document.createElement('small'); sz.textContent = Math.round(it.mb) + ' MB'; sz.dir = 'ltr'; dl.appendChild(sz);
+      dl.setAttribute('aria-label', tr('Download') + ' ' + Math.round(it.mb) + ' MB'); dl.innerHTML = I_DL;
+      var sz = document.createElement('small'); sz.dir = 'ltr'; sz.textContent = Math.round(it.mb) + ' MB'; dl.appendChild(sz);
       btns.appendChild(pb); btns.appendChild(dl);
-      row.appendChild(info); row.appendChild(btns); list.appendChild(row);
+      row.appendChild(badge); row.appendChild(info); row.appendChild(btns); box.appendChild(row);
     });
+    markPlaying();
     $('audioMsg').textContent = n ? '' : tr(audioItems.length ? 'Nothing matches your search.' : 'No audio bayans yet.');
   }
   function openAudio() {
