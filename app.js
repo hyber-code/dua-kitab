@@ -16,7 +16,7 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var APP_VERSION = '1.6', APP_DATE = '10 Dec 2026';   // raise with every update people should know about
+  var APP_VERSION = '1.6', APP_DATE = '9 Dec 2026';   // raise with every update people should know about
   /* Version history. Newest first. For every update add an entry:
        v        internal order number (must go up)      ver / date   what people see
        items    1 to 3 short highlights for the pop-up  ur           the same in Urdu
@@ -24,7 +24,7 @@
      People who already used the app see the highlights of versions newer than the last one they saw, once,
      with a link to the full page. First-time visitors see nothing. */
   var WHATS_NEW = [
-    { v: 16, ver: '1.6', date: '10 Dec 2026',
+    { v: 16, ver: '1.6', date: '9 Dec 2026',
       items: ['Share any audio bayan on WhatsApp as an MP3 file, with a short message.', 'Bookmark audio bayans. They appear under Bookmarks.', 'Continue listening: the app remembers where you stopped.'],
       ur: ['کوئی بھی آڈیو بیان MP3 فائل کی صورت میں واٹس ایپ پر شیئر کریں۔', 'آڈیو بیانات بک مارک کریں۔ وہ بک مارکس میں نظر آئیں گے۔', 'سننا جاری رکھیں: ایپ یاد رکھتی ہے کہ آپ نے بیان کہاں روکا تھا۔'],
       details: ['Share button on every audio bayan: sends the MP3 file with its title and date, for example on WhatsApp.',
