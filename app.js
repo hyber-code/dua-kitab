@@ -25,7 +25,7 @@
      with a link to the full page. First-time visitors see nothing. */
   var WHATS_NEW = [
     { v: 16, ver: '1.6', date: '10 Dec 2026',
-      items: ['Share any audio bayan on WhatsApp as an MP3 file.', 'Bookmark audio bayans. They appear under Bookmarks.', 'Continue listening: the app remembers where you stopped.'],
+      items: ['Share any audio bayan on WhatsApp as an MP3 file, with a short message.', 'Bookmark audio bayans. They appear under Bookmarks.', 'Continue listening: the app remembers where you stopped.'],
       ur: ['کوئی بھی آڈیو بیان MP3 فائل کی صورت میں واٹس ایپ پر شیئر کریں۔', 'آڈیو بیانات بک مارک کریں۔ وہ بک مارکس میں نظر آئیں گے۔', 'سننا جاری رکھیں: ایپ یاد رکھتی ہے کہ آپ نے بیان کہاں روکا تھا۔'],
       details: ['Share button on every audio bayan: sends the MP3 file with its title and date, for example on WhatsApp.',
                 'Bookmark button on every audio bayan. Bookmarked bayans are listed under Bookmarks, in their own "Audio bayans" heading. Tap one to play it.',
@@ -910,9 +910,11 @@
   /* Share an audio bayan: fetch the MP3 once (with progress on the button), then hand the file to WhatsApp etc.
      Phones only allow the share sheet straight after a tap, so a long download ends with a "Share" button to tap. */
   var audioShareFile = null, audioShareBusy = false;
-  function audioShareText(it) {
-    var loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
-    return it.title + ' (' + new Date(it.date + 'T12:00:00Z').toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' }) + ')';
+  function audioShareText(it) {                 // short message in the app's language, sent with the MP3
+    var dt = new Date(it.date + 'T12:00:00Z'), loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
+    var d = dt.toLocaleDateString(loc, { day: 'numeric' }) + ' ' + dt.toLocaleDateString(loc, { month: 'long' }) + ' ' + dt.getUTCFullYear();
+    if (lang === 'ur') return '🎧 آڈیو بیان، ' + d + '\n' + it.title + '\nدعا کی کتاب ایپ: duabook.uk';
+    return '🎧 Audio bayan, ' + d + '\n' + it.title + '\nDua Kitab app: duabook.uk';
   }
   function audioShareLink(it) {
     var text = audioShareText(it), url = SITE.replace(/\/$/, '') + it.url + '?dl=1';
