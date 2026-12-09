@@ -17,11 +17,16 @@ async function get(url) {
   const r = await fetch(url, { headers: HDRS, redirect: 'follow' });
   return { status: r.status, url: r.url, html: await r.text() };
 }
-function liveFromPage(html) {
-  const canon = /<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/.exec(html);
-  if (canon && /"isLive"\s*:\s*true|"isLiveNow"\s*:\s*true/.test(html)) return canon[1];
-  return null;
+/* Live only if the MAIN video's own details say so. Pages also list other channels' live videos in
+   suggestions, so "isLive" elsewhere on the page must be ignored. */
+function mainLive(html) {
+  const i = html.indexOf('"videoDetails":{"videoId":"');
+  if (i < 0) return null;
+  const block = html.slice(i, i + 1500);
+  const id = /"videoId":"([\w-]{11})"/.exec(block);
+  return id && /"isLive"\s*:\s*true/.test(block) ? id[1] : null;
 }
+function liveFromPage(html) { return mainLive(html); }
 function titleOf(html) {
   const t = /<meta name="title" content="([^"]*)"/.exec(html) || /<title>([^<]*)<\/title>/.exec(html);
   return t ? dec(t[1]).replace(/ - YouTube$/, '') : 'Live now';
@@ -52,7 +57,7 @@ export async function onRequestGet(context) {
       outer: for (const v of ids) {
         for (let n = 0; n < 2; n++) {
           const w = await get('https://www.youtube.com/watch?v=' + v);
-          const isLive = /"isLiveNow"\s*:\s*true|"isLive"\s*:\s*true/.test(w.html);
+          const isLive = mainLive(w.html) === v;
           seen.push({ m: 'watch ' + v, status: w.status, len: w.html.length, isLive });
           if (isLive) { id = v; html = w.html; feedTitle = (entries.find((e) => e.v === v) || {}).t; break outer; }
           if (/"isLiveContent"\s*:\s*false/.test(w.html)) break;   // an ordinary upload: no point retrying
