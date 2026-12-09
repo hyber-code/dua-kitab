@@ -1,8 +1,8 @@
 /* Dua Kitab service worker: makes the app work offline.
    Page images: saved once, then always read from the phone.
    App files: fresh copy when online, saved copy when offline. */
-var SHELL = 'shell-v30';
-var SHELL_FILES = ['./', 'index.html', 'style.css?v=24', 'app.js?v=27', 'data.json', 'manifest.webmanifest',
+var SHELL = 'shell-v32';
+var SHELL_FILES = ['./', 'index.html', 'style.css?v=26', 'app.js?v=29', 'data.json', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/qr.svg'];
 
 self.addEventListener('install', function (e) {

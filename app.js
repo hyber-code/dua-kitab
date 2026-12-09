@@ -123,6 +123,7 @@
       count: s.count > 0 ? Math.floor(s.count) : 0,
       audioPos: s.audioPos && typeof s.audioPos === 'object' ? s.audioPos : {},   // file -> {t, d, at}
       audioDone: s.audioDone && typeof s.audioDone === 'object' ? s.audioDone : {},
+      audioMarks: Array.isArray(s.audioMarks) ? s.audioMarks : [],   // bookmarked audio bayans: [{file, date, title}]
       hintAt: s.hintAt || 0
     };
   }
@@ -336,7 +337,17 @@
       var c = S.hl[p].length;
       hu.appendChild(li(p, tr(sectionOf(p) + ' (' + c + (c === 1 ? ' highlight)' : ' highlights)')), '', function () { closePanel(); goTo(p, true); }));
     });
+      var au = $('audioMarksList'); au.textContent = '';
+    if (!S.audioMarks.length) au.appendChild(emptyLi('No audio bayans bookmarked yet. Tap the bookmark icon on any audio bayan.'));
+    S.audioMarks.forEach(function (m) {
+      var dt = new Date(m.date + 'T12:00:00Z'), loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
+      au.appendChild(li('\u25B6', dt.toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + m.title, '',
+        function () { closePanel(); openAudio(m.file); },
+        function () { S.audioMarks = S.audioMarks.filter(function (x) { return x.file !== m.file; }); save(); renderMarks(); }));
+    });
+
   }
+
 
   /* ---------- index ---------- */
   function renderIndex() {
@@ -712,6 +723,7 @@
     'Play here, or download the MP3 to keep on your phone. MP3 files also play on simple phones and MP3 players.': 'یہاں سنیں، یا MP3 ڈاؤن لوڈ کر کے اپنے فون میں رکھیں۔ MP3 فائلیں سادہ موبائل اور MP3 پلیئر پر بھی چلتی ہیں۔',
     'Search by date or title': 'تاریخ یا عنوان سے تلاش کریں', 'Nothing matches your search.': 'تلاش سے کچھ نہیں ملا۔', 'No audio bayans yet.': 'ابھی کوئی آڈیو بیان نہیں۔',
     'Loading...': 'لوڈ ہو رہا ہے...', 'Could not load the audio bayans. They need an internet connection.': 'آڈیو بیانات لوڈ نہیں ہو سکے۔ ان کے لیے انٹرنیٹ ضروری ہے۔',
+    'Bookmark': 'بک مارک', 'This audio bayan is no longer available.': 'یہ آڈیو بیان اب دستیاب نہیں۔', 'Audio bayan bookmarked': 'آڈیو بیان محفوظ ہو گیا', 'No audio bayans bookmarked yet. Tap the bookmark icon on any audio bayan.': 'ابھی کوئی آڈیو بیان محفوظ نہیں۔ کسی بھی آڈیو بیان پر بک مارک کا نشان دبائیں۔',
     'Continue listening': 'سننا جاری رکھیں', 'Resume': 'جاری رکھیں', 'Listened': 'سن لیا',
     'Count': 'گنتی', 'tap to count': 'گننے کے لیے ٹیپ کریں', 'Reset': 'صفر', 'Count reset to zero': 'گنتی صفر کر دی گئی'
   };
@@ -874,6 +886,12 @@
   var audioItems = [], audioCur = null, seeking = false;
   var I_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>';
   var I_PAUSE = '<svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>';
+  var I_MARK = '<svg viewBox="0 0 24 24"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z" stroke-width="2" stroke-linejoin="round"/></svg>';
+  function isAudioMarked(f) { return S.audioMarks.some(function (m) { return m.file === f; }); }
+  function toggleAudioMark(it) {
+    if (isAudioMarked(it.file)) { S.audioMarks = S.audioMarks.filter(function (m) { return m.file !== it.file; }); save(); toast('Bookmark removed'); return false; }
+    S.audioMarks.unshift({ file: it.file, date: it.date, title: it.title }); save(); toast('Audio bayan bookmarked'); return true;
+  }
   var I_DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function fmtDur(s) { s = Math.round(s || 0); var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
     if (lang === 'ur') return h ? h + ' گھنٹے ' + m + ' منٹ' : m + ' منٹ';
@@ -955,7 +973,8 @@
       if (pos) { meta.textContent = clock(pos.t) + ' / ' + clock(pos.d || it.secs); meta.dir = 'ltr'; }
       else if (S.audioDone[it.file]) meta.textContent = '✓ ' + tr('Listened') + ' · ' + fmtDur(it.secs);
       else meta.textContent = fmtDur(it.secs);
-      info.appendChild(t); info.appendChild(meta);
+      var line = document.createElement('div'); line.className = 'au-line'; line.appendChild(meta);
+      info.appendChild(t); info.appendChild(line);
       if (pos) { var pr = document.createElement('div'); pr.className = 'au-prog'; var pi = document.createElement('i'); pi.style.width = Math.min(100, 100 * pos.t / (pos.d || it.secs || 1)) + '%'; pr.appendChild(pi); info.appendChild(pr); }
       var btns = document.createElement('div'); btns.className = 'au-btns';
       var pb = document.createElement('button'); pb.className = 'au-play'; pb.setAttribute('aria-label', tr('Play')); pb.innerHTML = I_PLAY;
@@ -964,6 +983,10 @@
       dl.setAttribute('aria-label', tr('Download') + ' ' + Math.round(it.mb) + ' MB'); dl.innerHTML = I_DL;
       var sz = document.createElement('small'); sz.dir = 'ltr'; sz.textContent = Math.round(it.mb) + ' MB'; dl.appendChild(sz);
       btns.appendChild(pb); btns.appendChild(dl);
+      var mk = document.createElement('button'); mk.className = 'au-mark' + (isAudioMarked(it.file) ? ' on' : ''); mk.innerHTML = I_MARK;
+      mk.setAttribute('aria-label', tr('Bookmark'));
+      mk.onclick = function (e) { e.stopPropagation(); mk.classList.toggle('on', toggleAudioMark(it)); };
+      line.appendChild(mk);
       row.appendChild(badge); row.appendChild(info); row.appendChild(btns); box.appendChild(row);
     });
     markPlaying();
@@ -987,13 +1010,22 @@
       rb.appendChild(card);
     }
   }
-  function openAudio() {
+  function openAudio(playFile) {
+    if (typeof playFile !== 'string') playFile = null;
+    var go = function () {
+      if (!playFile) return;
+      var it = audioItems.filter(function (x) { return x.file === playFile; })[0];
+      if (it) { playAudio(it); var row = document.querySelector('.au-row[data-file="' + CSS.escape(it.file) + '"]'); if (row) row.scrollIntoView({ block: 'center' }); }
+      else toast('This audio bayan is no longer available.');
+    };
+    if (openPanel === 'marks') hidePanel();
     showPanel('audio');
-    if (audioItems.length) return renderAudio();
+    if (audioItems.length) { renderAudio(); return go(); }
     $('audioMsg').textContent = tr('Loading...');
     fetch('/api/audio').then(function (r) { return r.json(); }).then(function (j) {
       audioItems = (j.items || []).sort(function (a, b) { return b.date.localeCompare(a.date) || b.file.localeCompare(a.file); });
       renderAudio();
+      go();
     }).catch(function () { $('audioMsg').textContent = tr('Could not load the audio bayans. They need an internet connection.'); });
   }
   $('hAudio').onclick = openAudio;

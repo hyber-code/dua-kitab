@@ -314,3 +314,12 @@ html.dark .au-resume{background:#1d2f24;border-color:#2f4a38;color:#d1fae5}
 .au-rt b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.ur .au-resume{text-align:right}
 .mini .i-pause{display:none} .mini.on .i-pause{display:block} .mini.on .i-play{display:none}
+
+/* audio bookmarks */
+.au-line{display:flex;align-items:center;gap:6px;min-height:30px}
+.au-line small{flex:1;min-width:0}
+.au-mark{flex:0 0 34px;width:34px;height:34px;margin:-4px -6px -4px 0;display:grid;place-items:center;border-radius:50%;color:var(--muted)}
+.au-mark svg{width:19px;height:19px;fill:none;stroke:currentColor}
+.au-mark.on{color:#c62828}
+.au-mark.on svg{fill:currentColor}
+html.ur .au-mark{margin:-4px 0 -4px -6px}
