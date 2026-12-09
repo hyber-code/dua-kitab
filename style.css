@@ -283,20 +283,34 @@ html.dark .au-date{background:rgba(134,239,172,.12);color:#bbf7d0}
 .au-dl small{font-size:11px;color:var(--muted);white-space:nowrap}
 html.dark .au-dl{color:#86efac}
 html.ur .au-info{text-align:right}
-/* player */
-.mini{position:sticky;bottom:0;background:var(--green);color:#fff;padding:10px 14px calc(10px + var(--sab));border-radius:18px 18px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.25)}
+/* player (light green) */
+.mini{position:sticky;bottom:0;background:#e8f5ec;color:#14532d;padding:10px 14px calc(10px + var(--sab));border-radius:18px 18px 0 0;
+  border-top:1px solid #bfe3cb;box-shadow:0 -6px 20px rgba(20,83,45,.15)}
+html.dark .mini{background:#1d2f24;color:#d1fae5;border-top-color:#2f4a38}
 .mini-top{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
 .mini-top span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mini-x{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:13px}
-.mini-bar{display:flex;align-items:center;gap:10px;margin:8px 0 4px;font-size:12px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.85)}
+.mini-x{width:30px;height:30px;border-radius:50%;background:rgba(20,83,45,.1);color:inherit;font-size:13px}
+.mini-bar{display:flex;align-items:center;gap:10px;margin:8px 0 4px;font-size:12px;font-variant-numeric:tabular-nums;opacity:.85}
 .mini-bar input{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:4px;outline:0;
-  background:linear-gradient(to right,#fde68a 0,#fde68a var(--p,0%),rgba(255,255,255,.25) var(--p,0%))}
-.mini-bar input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fde68a;border:0}
-.mini-bar input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fde68a;border:0}
+  background:linear-gradient(to right,#166534 0,#166534 var(--p,0%),rgba(20,83,45,.18) var(--p,0%))}
+html.dark .mini-bar input{background:linear-gradient(to right,#86efac 0,#86efac var(--p,0%),rgba(134,239,172,.2) var(--p,0%))}
+.mini-bar input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#166534;border:2px solid #fff}
+.mini-bar input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#166534;border:2px solid #fff}
 .mini-ctl{display:flex;align-items:center;justify-content:center;gap:28px}
-.mini-skip{width:48px;height:48px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-.mini-skip svg{width:24px;height:24px;stroke:#fff}
-.mini-skip b{font-size:11px;font-weight:700;line-height:1;color:rgba(255,255,255,.9)}
-.mini-play{width:52px;height:52px;border-radius:50%;background:#fde68a;display:grid;place-items:center}
-.mini-play svg{width:24px;height:24px;fill:#14532d}
+.mini-skip{width:48px;height:48px;color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.mini-skip svg{width:24px;height:24px;stroke:currentColor}
+.mini-skip b{font-size:11px;font-weight:700;line-height:1}
+.mini-play{width:52px;height:52px;border-radius:50%;background:#166534;display:grid;place-items:center;box-shadow:0 3px 10px rgba(22,101,52,.35)}
+.mini-play svg{width:24px;height:24px;fill:#fff}
+/* resume */
+.au-prog{display:block;height:4px;border-radius:4px;background:rgba(22,101,52,.15);overflow:hidden;margin-top:2px}
+.au-prog i{display:block;height:100%;background:var(--green2)}
+.au-resume{display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:10px 12px 4px;padding:12px 14px;border-radius:16px;text-align:left;
+  background:linear-gradient(135deg,#e8f5ec,#d6eedd);border:1.5px solid #bfe3cb;color:#14532d}
+html.dark .au-resume{background:#1d2f24;border-color:#2f4a38;color:#d1fae5}
+.au-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.au-rt small{font-size:12px;opacity:.8}
+.au-rt small:first-child{font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:1}
+.au-rt b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.ur .au-resume{text-align:right}
 .mini .i-pause{display:none} .mini.on .i-pause{display:block} .mini.on .i-play{display:none}

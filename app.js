@@ -121,6 +121,8 @@
       names: s.names && typeof s.names === 'object' ? s.names : {},   // bookmark names by page
       lang: s.lang === 'ur' ? 'ur' : 'en',
       count: s.count > 0 ? Math.floor(s.count) : 0,
+      audioPos: s.audioPos && typeof s.audioPos === 'object' ? s.audioPos : {},   // file -> {t, d, at}
+      audioDone: s.audioDone && typeof s.audioDone === 'object' ? s.audioDone : {},
       hintAt: s.hintAt || 0
     };
   }
@@ -710,6 +712,7 @@
     'Play here, or download the MP3 to keep on your phone. MP3 files also play on simple phones and MP3 players.': 'یہاں سنیں، یا MP3 ڈاؤن لوڈ کر کے اپنے فون میں رکھیں۔ MP3 فائلیں سادہ موبائل اور MP3 پلیئر پر بھی چلتی ہیں۔',
     'Search by date or title': 'تاریخ یا عنوان سے تلاش کریں', 'Nothing matches your search.': 'تلاش سے کچھ نہیں ملا۔', 'No audio bayans yet.': 'ابھی کوئی آڈیو بیان نہیں۔',
     'Loading...': 'لوڈ ہو رہا ہے...', 'Could not load the audio bayans. They need an internet connection.': 'آڈیو بیانات لوڈ نہیں ہو سکے۔ ان کے لیے انٹرنیٹ ضروری ہے۔',
+    'Continue listening': 'سننا جاری رکھیں', 'Resume': 'جاری رکھیں', 'Listened': 'سن لیا',
     'Count': 'گنتی', 'tap to count': 'گننے کے لیے ٹیپ کریں', 'Reset': 'صفر', 'Count reset to zero': 'گنتی صفر کر دی گئی'
   };
   var UR_PATTERNS = [
@@ -886,7 +889,14 @@
       r.querySelector('.au-play').innerHTML = me && on ? I_PAUSE : I_PLAY;
     });
   }
-  function stopAudio() { var a = $('audioEl'); a.pause(); a.removeAttribute('src'); a.load(); audioCur = null; $('miniPlayer').hidden = true; markPlaying(); }
+  function savePos() {
+    var a = $('audioEl'); if (!audioCur || !a.currentTime) return;
+    var d = a.duration || audioCur.secs || 0;
+    if (d && a.currentTime > d - 30) { delete S.audioPos[audioCur.file]; S.audioDone[audioCur.file] = 1; }
+    else if (a.currentTime > 10) S.audioPos[audioCur.file] = { t: Math.floor(a.currentTime), d: Math.round(d), at: Date.now() };
+    save();
+  }
+  function stopAudio() { savePos(); var a = $('audioEl'); a.pause(); a.removeAttribute('src'); a.load(); audioCur = null; $('miniPlayer').hidden = true; markPlaying(); }
   $('miniClose').onclick = stopAudio;
   $('miniPlay').onclick = function () { var a = $('audioEl'); if (a.paused) a.play().catch(function () {}); else a.pause(); };
   $('miniBack').onclick = function () { var a = $('audioEl'); a.currentTime = Math.max(0, a.currentTime - 15); };
@@ -901,6 +911,15 @@
     }
     ['timeupdate', 'loadedmetadata', 'durationchange'].forEach(function (ev) { a.addEventListener(ev, tick); });
     ['play', 'pause', 'ended'].forEach(function (ev) { a.addEventListener(ev, markPlaying); });
+    var lastSave = 0;
+    a.addEventListener('timeupdate', function () { if (Date.now() - lastSave > 5000) { lastSave = Date.now(); savePos(); } });
+    a.addEventListener('pause', savePos);
+    a.addEventListener('ended', function () { if (audioCur) { delete S.audioPos[audioCur.file]; S.audioDone[audioCur.file] = 1; save(); renderAudio(); } });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) savePos(); });
+    a.addEventListener('loadedmetadata', function () {        // carry on from where the listener stopped
+      var p = audioCur && S.audioPos[audioCur.file];
+      if (p && p.t > 10 && (!a.duration || p.t < a.duration - 30)) a.currentTime = p.t;
+    });
     seek.addEventListener('input', function () { seeking = true; var d = a.duration || 0; $('miniCur').textContent = clock(d * seek.value / 1000); seek.style.setProperty('--p', (seek.value / 10) + '%'); });
     seek.addEventListener('change', function () { var d = a.duration || 0; if (d) a.currentTime = d * seek.value / 1000; seeking = false; });
   })();
@@ -932,8 +951,12 @@
       var info = document.createElement('div'); info.className = 'au-info';
       var t = document.createElement('b'); t.dir = 'auto'; t.textContent = it.title;
       var meta = document.createElement('small'); meta.dir = lang === 'ur' ? 'rtl' : 'ltr';
-      meta.textContent = fmtDur(it.secs);
+      var pos = S.audioPos[it.file];
+      if (pos) { meta.textContent = clock(pos.t) + ' / ' + clock(pos.d || it.secs); meta.dir = 'ltr'; }
+      else if (S.audioDone[it.file]) meta.textContent = '✓ ' + tr('Listened') + ' · ' + fmtDur(it.secs);
+      else meta.textContent = fmtDur(it.secs);
       info.appendChild(t); info.appendChild(meta);
+      if (pos) { var pr = document.createElement('div'); pr.className = 'au-prog'; var pi = document.createElement('i'); pi.style.width = Math.min(100, 100 * pos.t / (pos.d || it.secs || 1)) + '%'; pr.appendChild(pi); info.appendChild(pr); }
       var btns = document.createElement('div'); btns.className = 'au-btns';
       var pb = document.createElement('button'); pb.className = 'au-play'; pb.setAttribute('aria-label', tr('Play')); pb.innerHTML = I_PLAY;
       pb.onclick = function () { playAudio(it); };
@@ -945,6 +968,24 @@
     });
     markPlaying();
     $('audioMsg').textContent = n ? '' : tr(audioItems.length ? 'Nothing matches your search.' : 'No audio bayans yet.');
+    var rb = $('audioResume'); rb.textContent = '';
+    var last = null;
+    Object.keys(S.audioPos).forEach(function (f) { if (!last || S.audioPos[f].at > S.audioPos[last].at) last = f; });
+    var li = last && audioItems.filter(function (x) { return x.file === last; })[0];
+    if (li && !q && !(audioCur && audioCur.file === li.file)) {
+      var p = S.audioPos[last], card = document.createElement('button'); card.className = 'au-resume';
+      var tx = document.createElement('span'); tx.className = 'au-rt';
+      var h1 = document.createElement('small'); h1.textContent = tr('Continue listening');
+      var h2 = document.createElement('b'); h2.dir = 'auto';
+      h2.textContent = new Date(li.date + 'T12:00:00Z').toLocaleDateString(loc, { day: 'numeric', month: 'short' }) + ' · ' + li.title;
+      var h3 = document.createElement('small'); h3.dir = 'ltr'; h3.textContent = clock(p.t) + ' / ' + clock(p.d || li.secs);
+      var bar = document.createElement('span'); bar.className = 'au-prog'; var bi = document.createElement('i'); bi.style.width = Math.min(100, 100 * p.t / (p.d || li.secs || 1)) + '%'; bar.appendChild(bi);
+      tx.appendChild(h1); tx.appendChild(h2); tx.appendChild(h3); tx.appendChild(bar);
+      var pl = document.createElement('span'); pl.className = 'au-play'; pl.innerHTML = I_PLAY;
+      card.appendChild(tx); card.appendChild(pl);
+      card.onclick = function () { playAudio(li); renderAudio(); };
+      rb.appendChild(card);
+    }
   }
   function openAudio() {
     showPanel('audio');
