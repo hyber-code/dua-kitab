@@ -978,7 +978,7 @@
     var d = a.duration || audioCur.secs || 0;
     if (d && a.currentTime > d - 30) { delete S.audioPos[audioCur.file]; S.audioDone[audioCur.file] = 1; }
     else if (a.currentTime > 10) S.audioPos[audioCur.file] = { t: Math.floor(a.currentTime), d: Math.round(d), at: Date.now() };
-    save();
+    save(); renderResume();
   }
   function stopAudio() { savePos(); var a = $('audioEl'); a.pause(); a.removeAttribute('src'); a.load(); audioCur = null; $('miniPlayer').hidden = true; markPlaying(); }
   $('miniClose').onclick = stopAudio;
@@ -1004,7 +1004,7 @@
       pr.firstChild.style.width = Math.min(100, 100 * t / d) + '%';
     }
     ['timeupdate', 'loadedmetadata', 'durationchange'].forEach(function (ev) { a.addEventListener(ev, tick); });
-    ['play', 'pause', 'ended'].forEach(function (ev) { a.addEventListener(ev, markPlaying); });
+    ['play', 'pause', 'ended'].forEach(function (ev) { a.addEventListener(ev, markPlaying); a.addEventListener(ev, function () { renderResume(); }); });
     var lastSave = 0;
     a.addEventListener('timeupdate', function () { if (Date.now() - lastSave > 5000) { lastSave = Date.now(); savePos(); } });
     a.addEventListener('pause', savePos);
@@ -1072,17 +1072,27 @@
     });
     markPlaying();
     $('audioMsg').textContent = n ? '' : tr(audioItems.length ? 'Nothing matches your search.' : 'No audio bayans yet.');
-    var rb = $('audioResume'); rb.textContent = '';
+    renderResume(q);
+  }
+  var resumeSig = '';
+  function renderResume(q) {                 // the 'Continue listening' card: most recent bayan, hidden while it plays
+    if (q === undefined) q = $('audioSearch').value.trim();
+    var loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
+    var rb = $('audioResume');
     var last = null;
     Object.keys(S.audioPos).forEach(function (f) { if (!last || S.audioPos[f].at > S.audioPos[last].at) last = f; });
     var li = last && audioItems.filter(function (x) { return x.file === last; })[0];
-    if (li && !q && !(audioCur && audioCur.file === li.file) && S.audioPos[last].at > S.resumeOff) {
+    var show = li && !q && !(audioCur && audioCur.file === li.file) && S.audioPos[last].at > S.resumeOff;
+    var sig = show ? last + '|' + S.audioPos[last].t + '|' + lang : '';
+    if (sig === resumeSig && rb.childNodes.length === (sig ? 1 : 0)) return;
+    resumeSig = sig; rb.textContent = '';
+    if (show) {
       var p = S.audioPos[last], card = document.createElement('div'); card.className = 'au-resume'; card.setAttribute('role', 'button'); card.tabIndex = 0;
       var tx = document.createElement('span'); tx.className = 'au-rt';
       var h1 = document.createElement('small'); h1.className = 'au-rh';
       var h1t = document.createElement('span'); h1t.textContent = tr('Continue listening'); h1.appendChild(h1t);
       var x = document.createElement('button'); x.className = 'au-rx'; x.textContent = '✕'; x.setAttribute('aria-label', tr('Close'));
-      x.onclick = function (e) { e.stopPropagation(); S.resumeOff = Date.now(); save(); rb.textContent = ''; };   // the saved spot stays on the bayan's own card
+      x.onclick = function (e) { e.stopPropagation(); S.resumeOff = Date.now(); save(); rb.textContent = ''; resumeSig = ''; };   // the saved spot stays on the bayan's own card
       h1.appendChild(x);
       var h2 = document.createElement('b'); h2.dir = 'auto';
       h2.textContent = new Date(li.date + 'T12:00:00Z').toLocaleDateString(loc, { day: 'numeric', month: 'short' }) + ' · ' + li.title;
