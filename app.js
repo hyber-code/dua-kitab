@@ -992,6 +992,16 @@
       var d = a.duration || (audioCur && audioCur.secs) || 0;
       if (!seeking && d) { seek.value = Math.round(1000 * a.currentTime / d); }
       seek.style.setProperty('--p', (seek.value / 10) + '%');
+      liveRow(a.currentTime, d);
+    }
+    var lastRow = 0;
+    function liveRow(t, d) {                    // the playing bayan's own card shows its time and bar as it plays
+      if (!audioCur || !d || t < 1 || Date.now() - lastRow < 900) return; lastRow = Date.now();
+      var row = document.querySelector('.au-row[data-file="' + CSS.escape(audioCur.file) + '"]'); if (!row) return;
+      var meta = row.querySelector('.au-line small'); meta.dir = 'ltr'; meta.textContent = clock(t) + ' / ' + clock(d);
+      var pr = row.querySelector('.au-prog');
+      if (!pr) { pr = document.createElement('div'); pr.className = 'au-prog'; pr.appendChild(document.createElement('i')); row.querySelector('.au-info').insertBefore(pr, row.querySelector('.au-acts')); }
+      pr.firstChild.style.width = Math.min(100, 100 * t / d) + '%';
     }
     ['timeupdate', 'loadedmetadata', 'durationchange'].forEach(function (ev) { a.addEventListener(ev, tick); });
     ['play', 'pause', 'ended'].forEach(function (ev) { a.addEventListener(ev, markPlaying); });
