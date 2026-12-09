@@ -738,7 +738,7 @@
     'Search by date or title': 'تاریخ یا عنوان سے تلاش کریں', 'Nothing matches your search.': 'تلاش سے کچھ نہیں ملا۔', 'No audio bayans yet.': 'ابھی کوئی آڈیو بیان نہیں۔',
     'Loading...': 'لوڈ ہو رہا ہے...', 'Could not load the audio bayans. They need an internet connection.': 'آڈیو بیانات لوڈ نہیں ہو سکے۔ ان کے لیے انٹرنیٹ ضروری ہے۔',
     'Bookmark': 'بک مارک', 'This audio bayan is no longer available.': 'یہ آڈیو بیان اب دستیاب نہیں۔', 'Audio bayan bookmarked': 'آڈیو بیان محفوظ ہو گیا', 'No audio bayans bookmarked yet. Tap the bookmark icon on any audio bayan.': 'ابھی کوئی آڈیو بیان محفوظ نہیں۔ کسی بھی آڈیو بیان پر بک مارک کا نشان دبائیں۔',
-    'Continue listening': 'سننا جاری رکھیں', 'Resume': 'جاری رکھیں', 'Listened': 'سن لیا', 'Ready to share': 'شیئر کے لیے تیار', 'Could not prepare the file. Check your internet.': 'فائل تیار نہیں ہو سکی۔ انٹرنیٹ چیک کریں۔',
+    'Continue listening': 'سننا جاری رکھیں', 'Resume': 'جاری رکھیں', 'Listened': 'سن لیا', 'Ready to share': 'شیئر کے لیے تیار', 'Tap Share, then paste the copied message in the chat.': 'شیئر دبائیں، پھر کاپی شدہ پیغام چیٹ میں پیسٹ کریں۔', 'Could not prepare the file. Check your internet.': 'فائل تیار نہیں ہو سکی۔ انٹرنیٹ چیک کریں۔',
     'Count': 'گنتی', 'tap to count': 'گننے کے لیے ٹیپ کریں', 'Reset': 'صفر', 'Count reset to zero': 'گنتی صفر کر دی گئی'
   };
   var UR_PATTERNS = [
@@ -923,17 +923,18 @@
     if (navigator.clipboard) return navigator.clipboard.writeText(text + '\n' + url).then(function () { toast('Link copied'); });
     toast(url, null, null, 8000);
   }
-  function audioShareNow(it, f) {
-    var data = { files: [f], title: it.title, text: audioShareText(it) };
-    navigator.share(data).catch(function (e) { if (e && e.name === 'NotAllowedError') toast('Ready to share', 'Share', function () { audioShareNow(it, f); }, 15000); });
+  function audioShareNow(it, f) {             // WhatsApp drops text sent with audio, so copy it for pasting
+    var text = audioShareText(it);
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+    navigator.share({ files: [f], title: it.title, text: text }).catch(function (e) { if (e && e.name === 'NotAllowedError') audioShareReady(it, f); });
   }
+  function audioShareReady(it, f) { toast('Tap Share, then paste the copied message in the chat.', 'Share', function () { audioShareNow(it, f); }, 20000); }
   function shareAudio(it, btn) {
     var probe = typeof File === 'function' && new File([''], 'a.mp3', { type: 'audio/mpeg' });
     if (!(navigator.canShare && probe && navigator.canShare({ files: [probe] }))) return audioShareLink(it);
-    if (audioShareFile && audioShareFile.key === it.file) return audioShareNow(it, audioShareFile.f);
+    if (audioShareFile && audioShareFile.key === it.file) return audioShareReady(it, audioShareFile.f);
     if (audioShareBusy) return toast('Preparing...');
     audioShareBusy = true; btn.classList.add('busy'); btn.style.setProperty('--p', '0%');
-    var t0 = Date.now();
     fetch(it.url).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       var total = +r.headers.get('content-length') || it.mb * 1e6, got = 0, parts = [];
@@ -952,8 +953,7 @@
       var f = new File([blob], name, { type: 'audio/mpeg' });
       audioShareFile = { key: it.file, f: f };
       audioShareBusy = false; btn.classList.remove('busy');
-      if (Date.now() - t0 < 4000) audioShareNow(it, f);                      // quick: the tap still counts
-      else toast('Ready to share', 'Share', function () { audioShareNow(it, f); }, 15000);
+      audioShareReady(it, f);
     }).catch(function () {
       audioShareBusy = false; btn.classList.remove('busy');
       toast('Could not prepare the file. Check your internet.', 'Share link', function () { audioShareLink(it); }, 8000);
