@@ -1231,11 +1231,9 @@
   function ckHero() {
     var day = ckDay(), t = ckTracked(day), dn = ckDone(day).filter(function (k) { return t.indexOf(k) >= 0; });
     var loc = lang === 'ur' ? 'ur-PK' : 'en-GB', dt = ckDate(day);
-    var wd = dt.toLocaleDateString(loc, { weekday: 'long' }), g = dt.toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' }), hj = ckHijri(dt);
-    var big = hj && S.hijriFirst ? hj : g, small = hj && S.hijriFirst ? g : hj;
-    $('ckDate').textContent = wd + (lang === 'ur' ? '، ' : ' ') + big;
-    $('ckHijri').textContent = small;
-    $('ckDateSw').hidden = !hj;
+    var wd = dt.toLocaleDateString(loc, { weekday: 'long' }), g = dt.toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' });
+    $('ckDate').textContent = wd + (lang === 'ur' ? '، ' : ' ') + g;   // Western date only: the Islamic date differs by country (moon sighting)
+    $('ckHijri').textContent = ''; $('ckDateSw').hidden = true;
     $('ckCount').textContent = t.length ? dn.length + '/' + t.length : '–';
     var c = 2 * Math.PI * 33, f = t.length ? dn.length / t.length : 0;
     $('ckArc').style.strokeDasharray = c; $('ckArc').style.strokeDashoffset = c * (1 - f);
@@ -1363,7 +1361,6 @@
     if (v === 'today') ckRenderToday(); else if (v === 'hist') { ckRenderHist(); } else ckRenderChoose();
     ckHero(); $('ckBody').scrollTop = 0;
   }
-  $('ckDateBtn').onclick = function () { if (!ckHijri(new Date())) return; S.hijriFirst = !S.hijriFirst; save(); ckHero(); };
   document.querySelector('.ck-tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) { ckWeekEnd = 0; ckShow(b.dataset.v); } };
   $('ckEdit').onclick = function () { ckShow(ckView === 'choose' ? 'today' : 'choose'); };
   $('hCheck').onclick = function () { showPanel('check'); ckWeekEnd = 0; ckShow(Object.keys(S.chk.on).length ? 'today' : 'today'); };

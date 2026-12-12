@@ -431,3 +431,4 @@ html.ur .ck-nm,html.ur .ck-gn{font-size:15px}
 .ck-datebtn strong{font-size:18px;line-height:1.25}
 .ck-datebtn small{display:flex;align-items:center;gap:6px;font-size:13px;opacity:.85}
 .ck-sw-ic{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.16);font-size:12px}
+.ck-datebtn{pointer-events:none}
