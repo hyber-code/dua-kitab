@@ -153,6 +153,7 @@
       audioDone: s.audioDone && typeof s.audioDone === 'object' ? s.audioDone : {},
       audioMarks: Array.isArray(s.audioMarks) ? s.audioMarks : [],   // bookmarked audio bayans: [{file, date, title}]
       resumeOff: s.resumeOff > 0 ? s.resumeOff : 0,
+      hijriFirst: !!s.hijriFirst,   // checklist: Islamic date shown large
       chk: s.chk && typeof s.chk === 'object' && s.chk.on && s.chk.days ? s.chk : { on: {}, days: {} },   // daily checklist: on {section: since day}, days {day: {t: tracked, d: done}}   // 'Continue listening' card closed; shows again after newer listening
       hintAt: s.hintAt || 0
     };
@@ -708,7 +709,7 @@
   };
   /* ---------- Urdu menus ---------- */
   var UR = {
-    'Daily checklist': 'روزانہ چیک لسٹ', 'Track your daily duas': 'روزانہ کی دعاؤں کا حساب رکھیں', 'Daily': 'روزانہ', 'Completed': 'مکمل',
+    'Daily checklist': 'روزانہ چیک لسٹ', 'Track your daily duas': 'روزانہ کی دعاؤں کا حساب رکھیں', 'Daily': 'روزانہ', 'Completed': 'مکمل', 'Switch date': 'تاریخ بدلیں',
     'Choose': 'منتخب کریں', 'Today': 'آج', 'History': 'ریکارڈ', 'Choose sections': 'حصے منتخب کریں', 'Nothing due today': 'آج کچھ باقی نہیں',
     'Choose the sections you read every day': 'وہ حصے منتخب کریں جو آپ روز پڑھتے ہیں',
     'Then tick them off each day. Your record stays on this phone.': 'پھر روز ان پر نشان لگائیں۔ آپ کا ریکارڈ اسی فون پر رہتا ہے۔',
@@ -1170,9 +1171,8 @@
   var ckRamadanCache = {};
   function ckRamadan(day) {
     if (day in ckRamadanCache) return ckRamadanCache[day];
-    var r = true;
-    try { r = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric' }).format(ckDate(day)) === '9'; } catch (e) {}
-    return (ckRamadanCache[day] = r);
+    var h = ckHijriParts(ckDate(day));
+    return (ckRamadanCache[day] = h ? h.m === 9 : true);
   }
   function ckApplies(key, day) {             // Friday and Ramadan sections only count on their days
     if (/friday/i.test(key)) return ckDate(day).getDay() === 5;
@@ -1207,12 +1207,35 @@
     $('hCheckSub').textContent = !Object.keys(S.chk.on).length ? tr('Track your daily duas') : t.length ? tr(dn.length + ' of ' + t.length + ' done today') : tr('Nothing due today');
     $('hCheckTag').textContent = t.length && dn.length === t.length ? '✓ ' + tr('Completed') : tr('Daily');
   }
+  /* Hijri date: take only the numbers from the phone (some phones print Western month names and 'BC'),
+     and use our own month names. Hidden if the phone gives nothing sensible. */
+  var CK_HM = { en: ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', 'Shaban', 'Ramadan', 'Shawwal', 'Dhul Qadah', 'Dhul Hijjah'],
+                ur: ['محرم', 'صفر', 'ربیع الاول', 'ربیع الثانی', 'جمادی الاول', 'جمادی الثانی', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذوالقعدہ', 'ذوالحجہ'] };
+  function ckHijriParts(dt) {
+    var cals = ['islamic-umalqura', 'islamic', 'islamic-civil'];
+    for (var i = 0; i < cals.length; i++) {
+      try {
+        var f = new Intl.DateTimeFormat('en-US-u-ca-' + cals[i] + '-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' });
+        if (f.resolvedOptions().calendar.indexOf('islamic') !== 0) continue;
+        var o = {}; f.formatToParts(dt).forEach(function (x) { o[x.type] = x.value; });
+        var d = parseInt(o.day, 10), m = parseInt(o.month, 10), y = parseInt(String(o.year || o.relatedYear || '').replace(/\D/g, ''), 10);
+        if (d >= 1 && d <= 30 && m >= 1 && m <= 12 && y > 1400 && y < 1700) return { d: d, m: m, y: y };
+      } catch (e) {}
+    }
+    return null;
+  }
+  function ckHijri(dt) {
+    var h = ckHijriParts(dt); if (!h) return '';
+    return lang === 'ur' ? h.d + ' ' + CK_HM.ur[h.m - 1] + ' ' + h.y + ' ہجری' : h.d + ' ' + CK_HM.en[h.m - 1] + ' ' + h.y + ' AH';
+  }
   function ckHero() {
     var day = ckDay(), t = ckTracked(day), dn = ckDone(day).filter(function (k) { return t.indexOf(k) >= 0; });
     var loc = lang === 'ur' ? 'ur-PK' : 'en-GB', dt = ckDate(day);
-    $('ckDate').textContent = dt.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
-    var hj = ''; try { hj = new Intl.DateTimeFormat((lang === 'ur' ? 'ur-PK' : 'en-GB') + '-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(dt); } catch (e) {}
-    $('ckHijri').textContent = hj;
+    var wd = dt.toLocaleDateString(loc, { weekday: 'long' }), g = dt.toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' }), hj = ckHijri(dt);
+    var big = hj && S.hijriFirst ? hj : g, small = hj && S.hijriFirst ? g : hj;
+    $('ckDate').textContent = wd + (lang === 'ur' ? '، ' : ' ') + big;
+    $('ckHijri').textContent = small;
+    $('ckDateSw').hidden = !hj;
     $('ckCount').textContent = t.length ? dn.length + '/' + t.length : '–';
     var c = 2 * Math.PI * 33, f = t.length ? dn.length / t.length : 0;
     $('ckArc').style.strokeDasharray = c; $('ckArc').style.strokeDashoffset = c * (1 - f);
@@ -1340,6 +1363,7 @@
     if (v === 'today') ckRenderToday(); else if (v === 'hist') { ckRenderHist(); } else ckRenderChoose();
     ckHero(); $('ckBody').scrollTop = 0;
   }
+  $('ckDateBtn').onclick = function () { if (!ckHijri(new Date())) return; S.hijriFirst = !S.hijriFirst; save(); ckHero(); };
   document.querySelector('.ck-tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) { ckWeekEnd = 0; ckShow(b.dataset.v); } };
   $('ckEdit').onclick = function () { ckShow(ckView === 'choose' ? 'today' : 'choose'); };
   $('hCheck').onclick = function () { showPanel('check'); ckWeekEnd = 0; ckShow(Object.keys(S.chk.on).length ? 'today' : 'today'); };

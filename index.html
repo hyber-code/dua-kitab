@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dua Kitab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 
@@ -188,7 +188,7 @@
   <div class="panel-body ck-body" id="ckBody">
     <div class="ck-hero">
       <div class="ck-ring"><svg viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="33"/><circle id="ckArc" class="fg" cx="40" cy="40" r="33"/></svg><b id="ckCount">0/0</b></div>
-      <div class="ck-ht"><strong id="ckDate"></strong><small id="ckHijri" dir="auto"></small><span id="ckStreak" class="ck-streak" hidden></span></div>
+      <div class="ck-ht"><button id="ckDateBtn" class="ck-datebtn" aria-label="Switch date"><strong id="ckDate"></strong><small><span id="ckHijri" dir="auto"></span><span id="ckDateSw" class="ck-sw-ic" aria-hidden="true">&#8645;</span></small></button><span id="ckStreak" class="ck-streak" hidden></span></div>
     </div>
     <div class="ck-tabs" role="tablist"><button data-v="today" class="on">Today</button><button data-v="hist">History</button></div>
     <div id="ckToday"></div>
@@ -280,6 +280,6 @@
 <div id="toast" hidden></div>
 <div id="scrim" hidden></div>
 
-<script src="app.js?v=39"></script>
+<script src="app.js?v=41"></script>
 </body>
 </html>
