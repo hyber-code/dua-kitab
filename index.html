@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dua Kitab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 
@@ -72,6 +72,11 @@
         <span class="art au"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2" fill="none" stroke-width="1.8"/><rect x="3" y="13" width="4.5" height="7" rx="1.5"/><rect x="16.5" y="13" width="4.5" height="7" rx="1.5"/></svg><span class="au-tag">MP3 · Offline</span></span>
         <span class="tt">Audio bayans</span>
         <span class="ts">Listen or download</span>
+      </button>
+      <button id="hCheck" class="tile">
+        <span class="art ck"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3" fill="none" stroke-width="1.6"/><path d="m7.5 8.5 1.6 1.6 3-3M7.5 14.5l1.6 1.6 3-3M14 9h2.5M14 15h2.5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="au-tag" id="hCheckTag">Daily</span></span>
+        <span class="tt">Daily checklist</span>
+        <span class="ts" id="hCheckSub">Track your daily duas</span>
       </button>
     </div>
     <div id="homeMarks" class="home-marks" hidden>
@@ -178,6 +183,19 @@
 </section>
 
 <!-- Audio bayans -->
+<section id="check" class="sheet-panel full" hidden>
+  <div class="panel-head"><button class="close" data-close>&#8249; Home</button><h2>Daily checklist</h2><button id="ckEdit" class="ck-edit">Choose</button></div>
+  <div class="panel-body ck-body" id="ckBody">
+    <div class="ck-hero">
+      <div class="ck-ring"><svg viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="33"/><circle id="ckArc" class="fg" cx="40" cy="40" r="33"/></svg><b id="ckCount">0/0</b></div>
+      <div class="ck-ht"><strong id="ckDate"></strong><small id="ckHijri" dir="auto"></small><span id="ckStreak" class="ck-streak" hidden></span></div>
+    </div>
+    <div class="ck-tabs" role="tablist"><button data-v="today" class="on">Today</button><button data-v="hist">History</button></div>
+    <div id="ckToday"></div>
+    <div id="ckHist" hidden></div>
+    <div id="ckChoose" hidden></div>
+  </div>
+</section>
 <section id="audio" class="sheet-panel full" hidden>
   <div class="panel-head"><button class="close" data-close>&#8249; Home</button><h2>Audio bayans</h2><span class="sp70"></span></div>
   <div class="panel-body" id="audioBody">
@@ -262,6 +280,6 @@
 <div id="toast" hidden></div>
 <div id="scrim" hidden></div>
 
-<script src="app.js?v=38"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>

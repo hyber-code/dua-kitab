@@ -16,7 +16,7 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var APP_VERSION = '1.6', APP_DATE = '9 Dec 2026';   // raise with every update people should know about
+  var APP_VERSION = '1.7', APP_DATE = '12 Dec 2026';   // raise with every update people should know about
   /* Version history. Newest first. For every update add an entry:
        v        internal order number (must go up)      ver / date   what people see
        items    1 to 3 short highlights for the pop-up  ur           the same in Urdu
@@ -24,6 +24,21 @@
      People who already used the app see the highlights of versions newer than the last one they saw, once,
      with a link to the full page. First-time visitors see nothing. */
   var WHATS_NEW = [
+    { v: 17, ver: '1.7', date: '12 Dec 2026',
+      items: ['Daily checklist: tick the duas you read each day.', 'See your history: what was done and what was missed (qaza).'],
+      ur: ['روزانہ چیک لسٹ: روز پڑھی جانے والی دعاؤں پر نشان لگائیں۔', 'اپنا ریکارڈ دیکھیں: کیا مکمل ہوا اور کیا قضا ہوا۔'],
+      details: ['New "Daily checklist" on the main page.',
+                'Choose the sections of the book you read every day, then tick them off. A new day starts at 3 am, so late-night azkaar still count for the evening before.',
+                'Tap a page number to open that dua in the book.',
+                'History: a week view of what was done and what was missed (qaza), and a month calendar.',
+                'Friday duas appear only on Fridays, and Ramadan duas only in Ramadan.',
+                'Everything stays on your phone.'],
+      detailsUr: ['مرکزی صفحے پر نئی "روزانہ چیک لسٹ"۔',
+                  'کتاب کے وہ حصے منتخب کریں جو آپ روز پڑھتے ہیں، پھر ان پر نشان لگائیں۔ نیا دن رات 3 بجے شروع ہوتا ہے، تاکہ رات دیر کے اذکار پچھلے دن میں شمار ہوں۔',
+                  'صفحہ نمبر دبا کر وہ دعا کتاب میں کھولیں۔',
+                  'ریکارڈ: ہفتے کا جائزہ کہ کیا مکمل ہوا اور کیا قضا ہوا، اور مہینے کا کیلنڈر۔',
+                  'جمعہ کی دعائیں صرف جمعہ کو، اور رمضان کی دعائیں صرف رمضان میں نظر آتی ہیں۔',
+                  'سب کچھ آپ کے فون پر ہی رہتا ہے۔'] },
     { v: 16, ver: '1.6', date: '9 Dec 2026',
       items: ['Share any audio bayan on WhatsApp as an MP3 file, with a short message.', 'Bookmark audio bayans. They appear under Bookmarks.', 'Continue listening: the app remembers where you stopped.'],
       ur: ['کوئی بھی آڈیو بیان MP3 فائل کی صورت میں واٹس ایپ پر شیئر کریں۔', 'آڈیو بیانات بک مارک کریں۔ وہ بک مارکس میں نظر آئیں گے۔', 'سننا جاری رکھیں: ایپ یاد رکھتی ہے کہ آپ نے بیان کہاں روکا تھا۔'],
@@ -137,7 +152,8 @@
       audioPos: s.audioPos && typeof s.audioPos === 'object' ? s.audioPos : {},   // file -> {t, d, at}
       audioDone: s.audioDone && typeof s.audioDone === 'object' ? s.audioDone : {},
       audioMarks: Array.isArray(s.audioMarks) ? s.audioMarks : [],   // bookmarked audio bayans: [{file, date, title}]
-      resumeOff: s.resumeOff > 0 ? s.resumeOff : 0,   // 'Continue listening' card closed; shows again after newer listening
+      resumeOff: s.resumeOff > 0 ? s.resumeOff : 0,
+      chk: s.chk && typeof s.chk === 'object' && s.chk.on && s.chk.days ? s.chk : { on: {}, days: {} },   // daily checklist: on {section: since day}, days {day: {t: tracked, d: done}}   // 'Continue listening' card closed; shows again after newer listening
       hintAt: s.hintAt || 0
     };
   }
@@ -551,7 +567,7 @@
   /* Screens and the Back button.
      History: [base] = main page level, [guard] = reading the book, [panel] = a screen on top.
      The main page (home) is the root: Bayans etc. return to it; Back on it asks before closing. */
-  var HOME_CHILD = { bayans: 1, appShare: 1, install: 1, changes: 1, audio: 1 };
+  var HOME_CHILD = { bayans: 1, appShare: 1, install: 1, changes: 1, audio: 1, check: 1 };
   var closing = false, leaving = false;
   function showPanel(id) {
     var had = !!openPanel && openPanel !== 'exitDlg';   // the close question has no history entry of its own
@@ -674,6 +690,7 @@
       list.appendChild(b);
     });
     box.hidden = !S.marks.length;
+    ckTile();
     showPanel('home');
     checkLive();
   }
@@ -691,6 +708,15 @@
   };
   /* ---------- Urdu menus ---------- */
   var UR = {
+    'Daily checklist': 'روزانہ چیک لسٹ', 'Track your daily duas': 'روزانہ کی دعاؤں کا حساب رکھیں', 'Daily': 'روزانہ', 'Completed': 'مکمل',
+    'Choose': 'منتخب کریں', 'Today': 'آج', 'History': 'ریکارڈ', 'Choose sections': 'حصے منتخب کریں', 'Nothing due today': 'آج کچھ باقی نہیں',
+    'Choose the sections you read every day': 'وہ حصے منتخب کریں جو آپ روز پڑھتے ہیں',
+    'Then tick them off each day. Your record stays on this phone.': 'پھر روز ان پر نشان لگائیں۔ آپ کا ریکارڈ اسی فون پر رہتا ہے۔',
+    'Nothing due today. Friday and Ramadan duas appear on their days.': 'آج کچھ باقی نہیں۔ جمعہ اور رمضان کی دعائیں اپنے دنوں میں نظر آتی ہیں۔',
+    'All done for today, MashaAllah': 'آج کے سب مکمل، ماشاءاللہ', 'May Allah accept it.': 'اللہ قبول فرمائے۔',
+    'Pick the sections you read every day. You can change this any time.': 'وہ حصے منتخب کریں جو آپ روز پڑھتے ہیں۔ یہ کسی بھی وقت بدل سکتے ہیں۔',
+    'Fridays only': 'صرف جمعہ', 'In Ramadan': 'رمضان میں', 'Last 7 days': 'پچھلے 7 دن', 'No record yet': 'ابھی کوئی ریکارڈ نہیں',
+    'Missed (qaza)': 'قضا', 'Today, still open': 'آج، ابھی باقی', 'Earlier week': 'پچھلا ہفتہ', 'Later week': 'اگلا ہفتہ',
     'Home': 'ہوم', 'Index': 'فہرست', 'Bookmarks': 'بک مارکس', 'Save': 'محفوظ', 'Saved': '✓ محفوظ', 'Highlight': 'نشان', 'Share': 'شیئر',
     '‹ Prev': '‹ پچھلا', 'Next ›': 'اگلا ›', 'Done': 'ٹھیک',
     'Highlighter on. Drag across a dua. Tap a highlight to remove it.': 'نشان لگانا آن ہے۔ دعا پر انگلی پھیریں۔ نشان ہٹانے کے لیے اس پر ٹیپ کریں۔',
@@ -742,7 +768,9 @@
     'Count': 'گنتی', 'tap to count': 'گننے کے لیے ٹیپ کریں', 'Reset': 'صفر', 'Count reset to zero': 'گنتی صفر کر دی گئی'
   };
   var UR_PATTERNS = [
-    [/^Page (\d+) bookmarked$/, 'صفحہ $1 محفوظ ہو گیا'], [/^Page (\d+)$/, 'صفحہ $1'], [/^Continue at page (\d+)$/, 'صفحہ $1 سے جاری رکھیں'],
+    [/^(\d+) of (\d+) done today$/, 'آج $2 میں سے $1 مکمل'], [/^(\d+) days in a row$/, 'لگاتار $1 دن'],
+    [/^(\d+) done · (\d+) missed \(qaza\)$/, '$1 مکمل · $2 قضا'], [/^p\. (\d+)$/, 'ص $1'], [/^Open page (\d+)$/, 'صفحہ $1 کھولیں'],
+        [/^Page (\d+) bookmarked$/, 'صفحہ $1 محفوظ ہو گیا'], [/^Page (\d+)$/, 'صفحہ $1'], [/^Continue at page (\d+)$/, 'صفحہ $1 سے جاری رکھیں'],
     [/^↩ Back to page (\d+)$/, '↩ واپس صفحہ $1'], [/^Enter a page from 1 to (\d+)$/, '1 سے $1 تک صفحہ نمبر لکھیں'],
     [/^Share (\d+) pages$/, '$1 صفحات شیئر کریں'], [/^Latest (\d+)\. Tap one to play\.$/, 'تازہ $1 بیانات۔ چلانے کے لیے ٹیپ کریں۔'],
     [/^Saved for offline reading: all (\d+) pages\.$/, 'آف لائن پڑھنے کے لیے محفوظ: تمام $1 صفحات۔'],
@@ -1126,6 +1154,196 @@
   }
   $('hAudio').onclick = openAudio;
   $('audioSearch').oninput = renderAudio;
+
+
+  /* ---------- daily checklist (everything stays on the phone) ---------- */
+  /* A day runs from 3 am to 3 am, so late-night azkaar count for the evening before.
+     S.chk.on[key] = first day it was tracked; S.chk.days[day] = { t: tracked that day, d: done }.
+     Days never opened count the sections switched on at that time as missed (qaza). */
+  var CK_DAY_START = 3, ckView = 'today', ckWeekEnd = 0;
+  function ckKey(sec) { return sec.en; }
+  function ckName(sec) { return (lang === 'ur' && sec.ur) || sec.en; }
+  function ckSec(key) { return D.sections.filter(function (x) { return x.en === key; })[0]; }
+  function ckDay(dt) { var x = new Date((dt || new Date()).getTime() - CK_DAY_START * 3600e3); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
+  function ckDate(day) { return new Date(day + 'T12:00:00'); }
+  function ckShift(day, n) { var x = ckDate(day); x.setDate(x.getDate() + n); return ckDay(new Date(x.getTime() + CK_DAY_START * 3600e3)); }
+  var ckRamadanCache = {};
+  function ckRamadan(day) {
+    if (day in ckRamadanCache) return ckRamadanCache[day];
+    var r = true;
+    try { r = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric' }).format(ckDate(day)) === '9'; } catch (e) {}
+    return (ckRamadanCache[day] = r);
+  }
+  function ckApplies(key, day) {             // Friday and Ramadan sections only count on their days
+    if (/friday/i.test(key)) return ckDate(day).getDay() === 5;
+    if (/ramadan/i.test(key)) return ckRamadan(day);
+    return true;
+  }
+  function ckTracked(day) {                  // what counted on a given day
+    var rec = S.chk.days[day];
+    if (rec && rec.t) return rec.t;
+    return Object.keys(S.chk.on).filter(function (k) { return S.chk.on[k] <= day && ckApplies(k, day) && ckSec(k); });
+  }
+  function ckDone(day) { var rec = S.chk.days[day]; return rec && rec.d ? rec.d : []; }
+  function ckStamp(day) {                    // remember today's list, so later changes do not rewrite the past
+    var t = Object.keys(S.chk.on).filter(function (k) { return S.chk.on[k] <= day && ckApplies(k, day) && ckSec(k); });
+    var d = ckDone(day).filter(function (k) { return t.indexOf(k) >= 0; });
+    S.chk.days[day] = { t: t, d: d };
+    var keys = Object.keys(S.chk.days).sort();
+    while (keys.length > 400) delete S.chk.days[keys.shift()];
+  }
+  function ckStart() { var v = Object.keys(S.chk.on).map(function (k) { return S.chk.on[k]; }).concat(Object.keys(S.chk.days)).sort(); return v[0] || ckDay(); }
+  function ckStreak() {
+    var today = ckDay(), n = 0, start = ckStart(), d = today;
+    var full = function (day) { var t = ckTracked(day), dn = ckDone(day); return t.length && t.every(function (k) { return dn.indexOf(k) >= 0; }); };
+    if (full(today)) n++;
+    d = ckShift(today, -1);
+    while (d >= start) { var t = ckTracked(d); if (!t.length) { d = ckShift(d, -1); continue; } if (!full(d)) break; n++; d = ckShift(d, -1); }
+    return n;
+  }
+  function ckNum(n) { return lang === 'ur' ? String(n) : String(n); }
+  function ckTile() {
+    var t = ckTracked(ckDay()), dn = ckDone(ckDay()).filter(function (k) { return t.indexOf(k) >= 0; });
+    $('hCheckSub').textContent = !Object.keys(S.chk.on).length ? tr('Track your daily duas') : t.length ? tr(dn.length + ' of ' + t.length + ' done today') : tr('Nothing due today');
+    $('hCheckTag').textContent = t.length && dn.length === t.length ? '✓ ' + tr('Completed') : tr('Daily');
+  }
+  function ckHero() {
+    var day = ckDay(), t = ckTracked(day), dn = ckDone(day).filter(function (k) { return t.indexOf(k) >= 0; });
+    var loc = lang === 'ur' ? 'ur-PK' : 'en-GB', dt = ckDate(day);
+    $('ckDate').textContent = dt.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
+    var hj = ''; try { hj = new Intl.DateTimeFormat((lang === 'ur' ? 'ur-PK' : 'en-GB') + '-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(dt); } catch (e) {}
+    $('ckHijri').textContent = hj;
+    $('ckCount').textContent = t.length ? dn.length + '/' + t.length : '–';
+    var c = 2 * Math.PI * 33, f = t.length ? dn.length / t.length : 0;
+    $('ckArc').style.strokeDasharray = c; $('ckArc').style.strokeDashoffset = c * (1 - f);
+    $('ckBody').classList.toggle('ck-all', !!t.length && dn.length === t.length);
+    var st = ckStreak(), sk = $('ckStreak');
+    sk.hidden = st < 2; sk.textContent = tr(st + ' days in a row');
+  }
+  var CK_UR_DAYS = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'];
+  function ckWd(dt, loc) { return lang === 'ur' ? CK_UR_DAYS[dt.getDay()] : dt.toLocaleDateString(loc, { weekday: 'narrow' }); }
+  function ckEl(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var I_TICK = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function ckRenderToday() {
+    var box = $('ckToday'); box.textContent = '';
+    var day = ckDay(), t = ckTracked(day), dn = ckDone(day);
+    if (!Object.keys(S.chk.on).length) {
+      var em = ckEl('div', 'ck-empty');
+      em.innerHTML = '<svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3" fill="none" stroke-width="1.5"/><path d="m7.5 8.5 1.6 1.6 3-3M7.5 14.5l1.6 1.6 3-3M14 9h2.5M14 15h2.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      em.appendChild(ckEl('b', null, tr('Choose the sections you read every day')));
+      em.appendChild(ckEl('small', null, tr('Then tick them off each day. Your record stays on this phone.')));
+      var go = ckEl('button', 'ck-btn', tr('Choose sections')); go.onclick = function () { ckShow('choose'); }; em.appendChild(go);
+      box.appendChild(em); return;
+    }
+    if (!t.length) { box.appendChild(ckEl('p', 'ck-note', tr('Nothing due today. Friday and Ramadan duas appear on their days.'))); return; }
+    if (t.every(function (k) { return dn.indexOf(k) >= 0; })) {
+      var al = ckEl('div', 'ck-alldone'); al.appendChild(ckEl('b', null, tr('All done for today, MashaAllah'))); al.appendChild(ckEl('small', null, tr('May Allah accept it.'))); box.appendChild(al);
+    }
+    D.sections.forEach(function (sec) {
+      var k = ckKey(sec); if (t.indexOf(k) < 0) return;
+      var on = dn.indexOf(k) >= 0;
+      var row = ckEl('div', 'ck-row' + (on ? ' on' : '')); row.setAttribute('role', 'checkbox'); row.setAttribute('aria-checked', on); row.tabIndex = 0;
+      var tk = ckEl('span', 'ck-tk'); tk.innerHTML = I_TICK;
+      var nm = ckEl('span', 'ck-nm', ckName(sec)); nm.dir = 'auto';
+      var pg = ckEl('button', 'ck-pg', tr('p. ' + sec.page)); pg.setAttribute('aria-label', tr('Open page ' + sec.page));
+      pg.onclick = function (e) { e.stopPropagation(); openBook(); goTo(sec.page, true); };
+      row.appendChild(tk); row.appendChild(nm); row.appendChild(pg);
+      var flip = function () {
+        ckStamp(day); var rec = S.chk.days[day], i = rec.d.indexOf(k);
+        if (i >= 0) rec.d.splice(i, 1); else { rec.d.push(k); if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) {} }
+        save(); var nowOn = rec.d.indexOf(k) >= 0;
+        row.classList.toggle('on', nowOn); row.setAttribute('aria-checked', nowOn);
+        if (nowOn) { row.classList.remove('pop'); void row.offsetWidth; row.classList.add('pop'); }
+        ckHero(); ckTile();
+        var all = rec.t.length && rec.t.every(function (x) { return rec.d.indexOf(x) >= 0; });
+        if (all !== !!box.querySelector('.ck-alldone')) setTimeout(ckRenderToday, nowOn ? 350 : 0);
+      };
+      row.onclick = flip; row.onkeydown = function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } };
+      box.appendChild(row);
+    });
+  }
+  function ckRenderChoose() {
+    var box = $('ckChoose'); box.textContent = '';
+    box.appendChild(ckEl('p', 'ck-note', tr('Pick the sections you read every day. You can change this any time.')));
+    var today = ckDay();
+    D.sections.forEach(function (sec) {
+      var k = ckKey(sec), on = !!S.chk.on[k];
+      var row = ckEl('label', 'ck-opt');
+      var nm = ckEl('span', 'ck-nm', ckName(sec)); nm.dir = 'auto'; row.appendChild(nm);
+      if (/friday/i.test(k)) row.appendChild(ckEl('span', 'ck-tag', tr('Fridays only')));
+      if (/ramadan/i.test(k)) row.appendChild(ckEl('span', 'ck-tag', tr('In Ramadan')));
+      var sw = ckEl('input', 'ck-sw'); sw.type = 'checkbox'; sw.checked = on; sw.setAttribute('aria-label', ckName(sec));
+      sw.onchange = function () { if (sw.checked) S.chk.on[k] = today; else delete S.chk.on[k]; ckStamp(today); save(); ckHero(); ckTile(); };
+      row.appendChild(sw); box.appendChild(row);
+    });
+    var dn = ckEl('button', 'ck-btn ck-done', tr('Done')); dn.onclick = function () { ckShow('today'); }; box.appendChild(dn);
+  }
+  function ckCell(day, k, today, start) {
+    var c = ckEl('span', 'ck-c');
+    if (day > today || day < start || ckTracked(day).indexOf(k) < 0) { c.classList.add('na'); return c; }
+    if (ckDone(day).indexOf(k) >= 0) { c.classList.add('d'); c.innerHTML = I_TICK; return c; }
+    if (day === today) { c.classList.add('open'); return c; }
+    c.classList.add('m'); c.textContent = '✕'; return c;
+  }
+  function ckRenderHist() {
+    var box = $('ckHist'); box.textContent = '';
+    var today = ckDay(), start = ckStart(), loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
+    var end = ckShift(today, -7 * ckWeekEnd), days = []; for (var i = 6; i >= 0; i--) days.push(ckShift(end, -i));
+    var keys = []; D.sections.forEach(function (sec) { var k = ckKey(sec); if (days.some(function (d) { return ckTracked(d).indexOf(k) >= 0; })) keys.push(k); });
+    var done = 0, missed = 0;
+    days.forEach(function (d) { if (d < start || d > today) return; ckTracked(d).forEach(function (k) { if (ckDone(d).indexOf(k) >= 0) done++; else if (d !== today) missed++; }); });
+    var head = ckEl('div', 'ck-wk');
+    var pv = ckEl('button', 'ck-nav', lang === 'ur' ? '›' : '‹'); pv.setAttribute('aria-label', tr('Earlier week')); pv.disabled = days[0] <= start;
+    pv.onclick = function () { ckWeekEnd++; ckRenderHist(); };
+    var nx = ckEl('button', 'ck-nav', lang === 'ur' ? '‹' : '›'); nx.setAttribute('aria-label', tr('Later week')); nx.disabled = ckWeekEnd === 0;
+    nx.onclick = function () { ckWeekEnd = Math.max(0, ckWeekEnd - 1); ckRenderHist(); };
+    var lbl = ckEl('div', 'ck-wl');
+    lbl.appendChild(ckEl('b', null, ckWeekEnd === 0 ? tr('Last 7 days') : ckDate(days[0]).toLocaleDateString(loc, { day: 'numeric', month: 'short' }) + ' – ' + ckDate(days[6]).toLocaleDateString(loc, { day: 'numeric', month: 'short' })));
+    var tot = done + missed; lbl.appendChild(ckEl('small', null, tot ? tr(done + ' done · ' + missed + ' missed (qaza)') : tr('No record yet')));
+    head.appendChild(pv); head.appendChild(lbl); head.appendChild(nx); box.appendChild(head);
+    if (keys.length) {
+      var g = ckEl('div', 'ck-grid'); g.style.gridTemplateColumns = 'minmax(0,1fr) repeat(7, 28px)';
+      g.appendChild(ckEl('span', 'ck-gh'));
+      days.forEach(function (d) { var h = ckEl('span', 'ck-gh' + (d === today ? ' now' : '')); h.appendChild(ckEl('b', null, lang === 'ur' ? CK_UR_DAYS[ckDate(d).getDay()].slice(0, 2) : ckWd(ckDate(d), loc))); h.appendChild(ckEl('small', null, ckDate(d).getDate())); g.appendChild(h); });
+      keys.forEach(function (k) {
+        var sec = ckSec(k); var n = ckEl('span', 'ck-gn', ckName(sec)); n.dir = 'auto'; g.appendChild(n);
+        days.forEach(function (d) { g.appendChild(ckCell(d, k, today, start)); });
+      });
+      box.appendChild(g);
+      var lg = ckEl('div', 'ck-legend');
+      [['d', 'Completed'], ['m', 'Missed (qaza)'], ['open', 'Today, still open']].forEach(function (x) { var s2 = ckEl('span'); s2.appendChild(ckEl('i', 'ck-c ' + x[0])); s2.appendChild(document.createTextNode(tr(x[1]))); lg.appendChild(s2); });
+      box.appendChild(lg);
+    }
+    // month calendar: each day shaded by how much was done
+    var mt = ckDate(today); var first = new Date(mt.getFullYear(), mt.getMonth(), 1, 12);
+    var card = ckEl('div', 'ck-month'); card.appendChild(ckEl('h3', null, mt.toLocaleDateString(loc, { month: 'long', year: 'numeric' })));
+    var cal = ckEl('div', 'ck-cal');
+    for (var w = 0; w < 7; w++) { var wd = new Date(2026, 0, 5 + w, 12); cal.appendChild(ckEl('span', 'ck-cw', ckWd(wd, loc))); }
+    for (var b = 0; b < (first.getDay() + 6) % 7; b++) cal.appendChild(ckEl('span', 'ck-cd blank'));
+    var nd = new Date(mt.getFullYear(), mt.getMonth() + 1, 0).getDate();
+    for (var dd = 1; dd <= nd; dd++) {
+      var key = mt.getFullYear() + '-' + ('0' + (mt.getMonth() + 1)).slice(-2) + '-' + ('0' + dd).slice(-2);
+      var cell = ckEl('span', 'ck-cd', dd);
+      var tt = ckTracked(key), dn2 = ckDone(key).filter(function (k) { return tt.indexOf(k) >= 0; });
+      if (key <= today && key >= start && tt.length) { var f = dn2.length / tt.length; cell.style.setProperty('--f', f); cell.classList.add(f === 1 ? 'full' : f > 0 ? 'part' : key === today ? 'open' : 'none'); }
+      if (key === today) cell.classList.add('now');
+      cal.appendChild(cell);
+    }
+    card.appendChild(cal); box.appendChild(card);
+  }
+  function ckShow(v) {
+    ckView = v;
+    $('ckToday').hidden = v !== 'today'; $('ckHist').hidden = v !== 'hist'; $('ckChoose').hidden = v !== 'choose';
+    Array.prototype.forEach.call(document.querySelectorAll('.ck-tabs button'), function (b) { b.classList.toggle('on', b.dataset.v === v); });
+    document.querySelector('.ck-tabs').hidden = v === 'choose';
+    $('ckEdit').textContent = tr(v === 'choose' ? 'Done' : 'Choose');
+    if (v === 'today') ckRenderToday(); else if (v === 'hist') { ckRenderHist(); } else ckRenderChoose();
+    ckHero(); $('ckBody').scrollTop = 0;
+  }
+  document.querySelector('.ck-tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) { ckWeekEnd = 0; ckShow(b.dataset.v); } };
+  $('ckEdit').onclick = function () { ckShow(ckView === 'choose' ? 'today' : 'choose'); };
+  $('hCheck').onclick = function () { showPanel('check'); ckWeekEnd = 0; ckShow(Object.keys(S.chk.on).length ? 'today' : 'today'); };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && openPanel === 'check') ckShow(ckView); });
 
   /* ---------- live-majlis notifications ---------- */
   function pushOK() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
