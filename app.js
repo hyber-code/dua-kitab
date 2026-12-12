@@ -709,7 +709,7 @@
   };
   /* ---------- Urdu menus ---------- */
   var UR = {
-    'Daily checklist': 'روزانہ چیک لسٹ', 'Track your daily duas': 'روزانہ کی دعاؤں کا حساب رکھیں', 'Daily': 'روزانہ', 'Completed': 'مکمل', 'Switch date': 'تاریخ بدلیں',
+    'Daily checklist': 'روزانہ چیک لسٹ', 'Track your daily duas': 'روزانہ کی دعاؤں کا حساب رکھیں', 'Daily': 'روزانہ', 'Completed': 'مکمل', 'Switch date': 'تاریخ بدلیں', 'Optional today': 'آج اختیاری',
     'Choose': 'منتخب کریں', 'Today': 'آج', 'History': 'ریکارڈ', 'Choose sections': 'حصے منتخب کریں', 'Nothing due today': 'آج کچھ باقی نہیں',
     'Choose the sections you read every day': 'وہ حصے منتخب کریں جو آپ روز پڑھتے ہیں',
     'Then tick them off each day. Your record stays on this phone.': 'پھر روز ان پر نشان لگائیں۔ آپ کا ریکارڈ اسی فون پر رہتا ہے۔',
@@ -1176,8 +1176,15 @@
   }
   function ckApplies(key, day) {             // Friday and Ramadan sections only count on their days
     if (/friday/i.test(key)) return ckDate(day).getDay() === 5;
-    if (/ramadan/i.test(key)) return ckRamadan(day);
+    if (/ramadan/i.test(key)) return ckRamadan(day) || ckRamadan(ckShift(day, -1)) || ckRamadan(ckShift(day, 1));   // a day either side: moon sighting differs by country
     return true;
+  }
+  function ckSoft(key, day) {                 // Ramadan duas on the uncertain days (start and end): shown, never counted as missed
+    return /ramadan/i.test(key) && !(ckRamadan(day) && ckRamadan(ckShift(day, -1)));
+  }
+  function ckCounted(day) {                  // what counts for the score: optional items only when done
+    var dn = ckDone(day);
+    return ckTracked(day).filter(function (k) { return !ckSoft(k, day) || dn.indexOf(k) >= 0; });
   }
   function ckTracked(day) {                  // what counted on a given day
     var rec = S.chk.days[day];
@@ -1195,15 +1202,15 @@
   function ckStart() { var v = Object.keys(S.chk.on).map(function (k) { return S.chk.on[k]; }).concat(Object.keys(S.chk.days)).sort(); return v[0] || ckDay(); }
   function ckStreak() {
     var today = ckDay(), n = 0, start = ckStart(), d = today;
-    var full = function (day) { var t = ckTracked(day), dn = ckDone(day); return t.length && t.every(function (k) { return dn.indexOf(k) >= 0; }); };
+    var full = function (day) { var t = ckCounted(day), dn = ckDone(day); return t.length && t.every(function (k) { return dn.indexOf(k) >= 0; }); };
     if (full(today)) n++;
     d = ckShift(today, -1);
-    while (d >= start) { var t = ckTracked(d); if (!t.length) { d = ckShift(d, -1); continue; } if (!full(d)) break; n++; d = ckShift(d, -1); }
+    while (d >= start) { var t = ckCounted(d); if (!t.length) { d = ckShift(d, -1); continue; } if (!full(d)) break; n++; d = ckShift(d, -1); }
     return n;
   }
   function ckNum(n) { return lang === 'ur' ? String(n) : String(n); }
   function ckTile() {
-    var t = ckTracked(ckDay()), dn = ckDone(ckDay()).filter(function (k) { return t.indexOf(k) >= 0; });
+    var t = ckCounted(ckDay()), dn = ckDone(ckDay()).filter(function (k) { return t.indexOf(k) >= 0; });
     $('hCheckSub').textContent = !Object.keys(S.chk.on).length ? tr('Track your daily duas') : t.length ? tr(dn.length + ' of ' + t.length + ' done today') : tr('Nothing due today');
     $('hCheckTag').textContent = t.length && dn.length === t.length ? '✓ ' + tr('Completed') : tr('Daily');
   }
@@ -1229,7 +1236,7 @@
     return lang === 'ur' ? h.d + ' ' + CK_HM.ur[h.m - 1] + ' ' + h.y + ' ہجری' : h.d + ' ' + CK_HM.en[h.m - 1] + ' ' + h.y + ' AH';
   }
   function ckHero() {
-    var day = ckDay(), t = ckTracked(day), dn = ckDone(day).filter(function (k) { return t.indexOf(k) >= 0; });
+    var day = ckDay(), t = ckCounted(day), dn = ckDone(day).filter(function (k) { return t.indexOf(k) >= 0; });
     var loc = lang === 'ur' ? 'ur-PK' : 'en-GB', dt = ckDate(day);
     var wd = dt.toLocaleDateString(loc, { weekday: 'long' }), g = dt.toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' });
     $('ckDate').textContent = wd + (lang === 'ur' ? '، ' : ' ') + g;   // Western date only: the Islamic date differs by country (moon sighting)
@@ -1257,7 +1264,8 @@
       box.appendChild(em); return;
     }
     if (!t.length) { box.appendChild(ckEl('p', 'ck-note', tr('Nothing due today. Friday and Ramadan duas appear on their days.'))); return; }
-    if (t.every(function (k) { return dn.indexOf(k) >= 0; })) {
+    var need = ckCounted(day);
+    if (need.length && need.every(function (k) { return dn.indexOf(k) >= 0; })) {
       var al = ckEl('div', 'ck-alldone'); al.appendChild(ckEl('b', null, tr('All done for today, MashaAllah'))); al.appendChild(ckEl('small', null, tr('May Allah accept it.'))); box.appendChild(al);
     }
     D.sections.forEach(function (sec) {
@@ -1268,7 +1276,7 @@
       var nm = ckEl('span', 'ck-nm', ckName(sec)); nm.dir = 'auto';
       var pg = ckEl('button', 'ck-pg', tr('p. ' + sec.page)); pg.setAttribute('aria-label', tr('Open page ' + sec.page));
       pg.onclick = function (e) { e.stopPropagation(); openBook(); goTo(sec.page, true); };
-      row.appendChild(tk); row.appendChild(nm); row.appendChild(pg);
+      row.appendChild(tk); row.appendChild(nm); if (ckSoft(k, day)) row.appendChild(ckEl('span', 'ck-tag', tr('Optional today'))); row.appendChild(pg);
       var flip = function () {
         ckStamp(day); var rec = S.chk.days[day], i = rec.d.indexOf(k);
         if (i >= 0) rec.d.splice(i, 1); else { rec.d.push(k); if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) {} }
@@ -1276,7 +1284,7 @@
         row.classList.toggle('on', nowOn); row.setAttribute('aria-checked', nowOn);
         if (nowOn) { row.classList.remove('pop'); void row.offsetWidth; row.classList.add('pop'); }
         ckHero(); ckTile();
-        var all = rec.t.length && rec.t.every(function (x) { return rec.d.indexOf(x) >= 0; });
+        var nd = ckCounted(day), all = nd.length && nd.every(function (x) { return rec.d.indexOf(x) >= 0; });
         if (all !== !!box.querySelector('.ck-alldone')) setTimeout(ckRenderToday, nowOn ? 350 : 0);
       };
       row.onclick = flip; row.onkeydown = function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } };
@@ -1304,6 +1312,7 @@
     if (day > today || day < start || ckTracked(day).indexOf(k) < 0) { c.classList.add('na'); return c; }
     if (ckDone(day).indexOf(k) >= 0) { c.classList.add('d'); c.innerHTML = I_TICK; return c; }
     if (day === today) { c.classList.add('open'); return c; }
+    if (ckSoft(k, day)) { c.classList.add('na'); return c; }
     c.classList.add('m'); c.textContent = '✕'; return c;
   }
   function ckRenderHist() {
@@ -1312,7 +1321,7 @@
     var end = ckShift(today, -7 * ckWeekEnd), days = []; for (var i = 6; i >= 0; i--) days.push(ckShift(end, -i));
     var keys = []; D.sections.forEach(function (sec) { var k = ckKey(sec); if (days.some(function (d) { return ckTracked(d).indexOf(k) >= 0; })) keys.push(k); });
     var done = 0, missed = 0;
-    days.forEach(function (d) { if (d < start || d > today) return; ckTracked(d).forEach(function (k) { if (ckDone(d).indexOf(k) >= 0) done++; else if (d !== today) missed++; }); });
+    days.forEach(function (d) { if (d < start || d > today) return; ckCounted(d).forEach(function (k) { if (ckDone(d).indexOf(k) >= 0) done++; else if (d !== today) missed++; }); });
     var head = ckEl('div', 'ck-wk');
     var pv = ckEl('button', 'ck-nav', lang === 'ur' ? '›' : '‹'); pv.setAttribute('aria-label', tr('Earlier week')); pv.disabled = days[0] <= start;
     pv.onclick = function () { ckWeekEnd++; ckRenderHist(); };
@@ -1345,7 +1354,7 @@
     for (var dd = 1; dd <= nd; dd++) {
       var key = mt.getFullYear() + '-' + ('0' + (mt.getMonth() + 1)).slice(-2) + '-' + ('0' + dd).slice(-2);
       var cell = ckEl('span', 'ck-cd', dd);
-      var tt = ckTracked(key), dn2 = ckDone(key).filter(function (k) { return tt.indexOf(k) >= 0; });
+      var tt = ckCounted(key), dn2 = ckDone(key).filter(function (k) { return tt.indexOf(k) >= 0; });
       if (key <= today && key >= start && tt.length) { var f = dn2.length / tt.length; cell.style.setProperty('--f', f); cell.classList.add(f === 1 ? 'full' : f > 0 ? 'part' : key === today ? 'open' : 'none'); }
       if (key === today) cell.classList.add('now');
       cal.appendChild(cell);
