@@ -432,3 +432,13 @@ html.ur .ck-nm,html.ur .ck-gn{font-size:15px}
 .ck-datebtn small{display:flex;align-items:center;gap:6px;font-size:13px;opacity:.85}
 .ck-sw-ic{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.16);font-size:12px}
 .ck-datebtn{pointer-events:none}
+.bk-row{display:flex;gap:10px}
+.bk-row button{flex:1;padding:13px 10px;border-radius:10px;background:var(--line);font-size:15px;font-weight:600}
+.bk-row button:first-child{background:var(--green2);color:#fff}
+.bk-info{margin:0 0 8px}
+.bk-old{color:#b45309}
+.cnt-alert{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px !important;padding:8px 10px !important}
+.cnt-alert svg{width:15px;height:15px;stroke:var(--green2)}
+.cnt-alert.off{opacity:.6}.cnt-alert.off svg{stroke:var(--muted)}
+.count-tap.mark{animation:cntmark .7s ease}
+@keyframes cntmark{0%{box-shadow:0 0 0 0 rgba(253,230,138,.9);background:#a16207}100%{box-shadow:0 0 0 18px rgba(253,230,138,0)}}

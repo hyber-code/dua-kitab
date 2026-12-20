@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dua Kitab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="style.css?v=35">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
 <button id="countOpen" class="count-open">Count</button>
 <div id="counter" class="counter">
   <button id="countTap" class="count-tap"><b id="countNum">0</b><span>tap to count</span></button>
-  <div class="count-side"><button id="countReset">Reset</button><button id="countClose">Close</button></div>
+  <div class="count-side"><button id="countAlert" class="cnt-alert" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Alerts on</span></button><button id="countReset">Reset</button><button id="countClose">Close</button></div>
 </div>
 
 <div id="hlBanner" hidden>
@@ -102,6 +102,11 @@
         <button data-theme="dark">Dark</button>
       </div>
 
+      <h3>Backup</h3>
+      <p class="small bk-info" id="bkInfo">Keep a copy of your bookmarks, highlights, counter, checklist and settings.</p>
+      <div class="bk-row"><button id="bkSave">Save backup</button><button id="bkLoad">Restore backup</button></div>
+      <input id="bkFile" type="file" accept=".json,application/json" hidden>
+
       <h3>Share and install</h3>
       <button id="hShare">Share this app</button>
       <button id="hInstall">How to install</button>
@@ -109,7 +114,7 @@
       <p class="small" id="offlineInfo"></p>
       <p class="small" id="editionInfo"></p>
       <button id="hChanges" class="link-btn">See what's new</button>
-      <p class="small">Bookmarks and highlights are saved on this phone only.</p>
+      <p class="small">Bookmarks and highlights are saved on this phone only. Use Backup to keep a copy.</p>
     </div>
   </div>
 </section>
@@ -225,6 +230,16 @@
 </section>
 
 <!-- What's new (shown once after an update) -->
+<section id="bkDlg" class="dialog" hidden>
+  <div>
+    <h2 id="bkTitle">Restore this backup?</h2>
+    <p class="small" id="bkWhen"></p>
+    <ul id="bkList" class="new-list"></ul>
+    <p class="small" id="bkWarn">It replaces what is on this phone now.</p>
+    <div class="row"><button id="bkCancel">Cancel</button><button id="bkGo" class="primary">Restore</button></div>
+  </div>
+</section>
+
 <section id="newDlg" class="dialog" hidden>
   <div>
     <h2 id="newTitle">What's new</h2>
@@ -280,6 +295,6 @@
 <div id="toast" hidden></div>
 <div id="scrim" hidden></div>
 
-<script src="app.js?v=43"></script>
+<script src="app.js?v=44"></script>
 </body>
 </html>

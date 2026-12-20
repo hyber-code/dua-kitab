@@ -16,7 +16,7 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var APP_VERSION = '1.7', APP_DATE = '12 Dec 2026';   // raise with every update people should know about
+  var APP_VERSION = '1.8', APP_DATE = '20 Dec 2026';   // raise with every update people should know about
   /* Version history. Newest first. For every update add an entry:
        v        internal order number (must go up)      ver / date   what people see
        items    1 to 3 short highlights for the pop-up  ur           the same in Urdu
@@ -24,6 +24,17 @@
      People who already used the app see the highlights of versions newer than the last one they saw, once,
      with a link to the full page. First-time visitors see nothing. */
   var WHATS_NEW = [
+    { v: 18, ver: '1.8', date: '20 Dec 2026',
+      items: ['Backup: save your bookmarks, highlights, counter, checklist and settings to a file, and restore them on a new phone.', 'Counter alerts at 7, 10, 33, 70, 313, 450 and every 100.'],
+      ur: ['بیک اپ: اپنے بک مارکس، نشانات، گنتی، چیک لسٹ اور سیٹنگز ایک فائل میں محفوظ کریں اور نئے فون پر واپس لائیں۔', 'گنتی میں 7، 10، 33، 70، 313، 450 اور ہر 100 پر الرٹ۔'],
+      details: ['New "Backup" section on the main page: "Save backup" keeps a small file in your Downloads; "Restore backup" brings everything back, for example after a new install or on a new phone. It shows what will be restored before anything changes.',
+                'The backup covers bookmarks and their names, highlights, the counter, the daily checklist and its history, audio bookmarks and listening places, and your settings.',
+                'Counter alerts: the phone vibrates at 7, 10, 33, 70, 313 and 450, and at every 100 (100, 200, 300 and so on). 33, 313 and every 1000 vibrate twice. On iPhone a soft beep plays instead.',
+                'An "Alerts on / off" switch on the counter.'],
+      detailsUr: ['مرکزی صفحے پر نیا "بیک اپ" حصہ: "بیک اپ محفوظ کریں" آپ کے ڈاؤن لوڈز میں ایک چھوٹی فائل رکھتا ہے؛ "بیک اپ واپس لائیں" سب کچھ واپس لے آتا ہے، مثلاً دوبارہ انسٹال کرنے پر یا نئے فون پر۔ کچھ بدلنے سے پہلے دکھاتا ہے کہ کیا واپس آئے گا۔',
+                  'بیک اپ میں بک مارکس اور ان کے نام، نشانات، گنتی، روزانہ چیک لسٹ اور اس کا ریکارڈ، آڈیو بک مارکس اور سننے کی جگہ، اور آپ کی سیٹنگز شامل ہیں۔',
+                  'گنتی کے الرٹ: فون 7، 10، 33، 70، 313 اور 450 پر، اور ہر 100 پر (100، 200، 300 وغیرہ) وائبریٹ کرتا ہے۔ 33، 313 اور ہر 1000 پر دو بار۔ آئی فون پر وائبریشن کی جگہ ہلکی بیپ۔',
+                  'گنتی پر "الرٹ آن / آف" کا بٹن۔'] },
     { v: 17, ver: '1.7', date: '12 Dec 2026',
       items: ['Daily checklist: tick the duas you read each day.', 'See your history: what was done and what was missed (qaza).'],
       ur: ['روزانہ چیک لسٹ: روز پڑھی جانے والی دعاؤں پر نشان لگائیں۔', 'اپنا ریکارڈ دیکھیں: کیا مکمل ہوا اور کیا قضا ہوا۔'],
@@ -149,6 +160,7 @@
       names: s.names && typeof s.names === 'object' ? s.names : {},   // bookmark names by page
       lang: s.lang === 'ur' ? 'ur' : 'en',
       count: s.count > 0 ? Math.floor(s.count) : 0,
+      countAlert: s.countAlert !== false,   // milestone alerts on the counter (on unless turned off)
       audioPos: s.audioPos && typeof s.audioPos === 'object' ? s.audioPos : {},   // file -> {t, d, at}
       audioDone: s.audioDone && typeof s.audioDone === 'object' ? s.audioDone : {},
       audioMarks: Array.isArray(s.audioMarks) ? s.audioMarks : [],   // bookmarked audio bayans: [{file, date, title}]
@@ -539,11 +551,32 @@
   reader.addEventListener('touchend', endPinch); reader.addEventListener('touchcancel', endPinch);
   /* Counter: a plain count of recitations. It does not know which dua is being read, so there is no target. */
   function drawCount() { $('countNum').textContent = S.count; }
-  $('countOpen').onclick = function () { document.body.classList.add('counting'); drawCount(); };
+  $('countOpen').onclick = function () { document.body.classList.add('counting'); drawCount(); drawCntAlert(); };
   $('countClose').onclick = function () { document.body.classList.remove('counting'); };
+  /* Milestone alerts: vibrate (Android) or a soft beep (iPhone, which cannot vibrate from a web app), plus a gold flash. */
+  var CNT_MARKS = { 7: 1, 10: 1, 33: 2, 70: 1, 313: 2, 450: 1 }, cntAudio = null;
+  function cntMark(n) { return CNT_MARKS[n] || (n % 100 === 0 ? (n % 1000 === 0 ? 2 : 1) : 0); }   // the list, plus every 100
+  function cntBeep(times) {
+    try {
+      cntAudio = cntAudio || new (window.AudioContext || window.webkitAudioContext)();
+      if (cntAudio.state === 'suspended') cntAudio.resume();
+      for (var i = 0; i < times; i++) {
+        var o = cntAudio.createOscillator(), g = cntAudio.createGain(), t = cntAudio.currentTime + i * 0.22;
+        o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(cntAudio.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+        o.start(t); o.stop(t + 0.18);
+      }
+    } catch (e) {}
+  }
+  function drawCntAlert() { var b = $('countAlert'); b.classList.toggle('off', !S.countAlert); b.setAttribute('aria-pressed', S.countAlert); b.querySelector('span').textContent = tr(S.countAlert ? 'Alerts on' : 'Alerts off'); }
+  $('countAlert').onclick = function () { S.countAlert = !S.countAlert; save(); drawCntAlert(); toast(S.countAlert ? 'Alert at 7, 10, 33, 70, 313, 450 and every 100' : 'Milestone alerts off'); };
   $('countTap').onclick = function () {
     S.count++; save(); drawCount();
-    if (navigator.vibrate) navigator.vibrate(8);
+    var m = S.countAlert ? cntMark(S.count) : 0;
+    if (m) {
+      var tap = $('countTap'); tap.classList.remove('mark'); void tap.offsetWidth; tap.classList.add('mark');
+      if (navigator.vibrate) navigator.vibrate(m === 2 ? [160, 90, 160] : 140); else cntBeep(m);
+    } else if (navigator.vibrate) navigator.vibrate(8);
   };
   $('countReset').onclick = function () {
     var was = S.count; if (!was) return;
@@ -568,7 +601,7 @@
   /* Screens and the Back button.
      History: [base] = main page level, [guard] = reading the book, [panel] = a screen on top.
      The main page (home) is the root: Bayans etc. return to it; Back on it asks before closing. */
-  var HOME_CHILD = { bayans: 1, appShare: 1, install: 1, changes: 1, audio: 1, check: 1 };
+  var HOME_CHILD = { bayans: 1, appShare: 1, install: 1, changes: 1, audio: 1, check: 1, bkDlg: 1 };
   var closing = false, leaving = false;
   function showPanel(id) {
     var had = !!openPanel && openPanel !== 'exitDlg';   // the close question has no history entry of its own
@@ -709,6 +742,16 @@
   };
   /* ---------- Urdu menus ---------- */
   var UR = {
+    'Alerts on': 'الرٹ آن', 'Alerts off': 'الرٹ بند', 'Milestone alerts off': 'الرٹ بند کر دیے گئے',
+    'Alert at 7, 10, 33, 70, 313, 450 and every 100': '7، 10، 33، 70، 313، 450 اور ہر 100 پر الرٹ',
+    'Backup': 'بیک اپ', 'Save backup': 'بیک اپ محفوظ کریں', 'Restore backup': 'بیک اپ واپس لائیں',
+    'Keep a copy of your bookmarks, highlights, counter, checklist and settings.': 'اپنے بک مارکس، نشانات، گنتی، چیک لسٹ اور سیٹنگز کی کاپی محفوظ رکھیں۔',
+    'Restore this backup?': 'یہ بیک اپ واپس لائیں؟', 'It replaces what is on this phone now.': 'اس سے اس فون پر موجود موجودہ معلومات بدل جائیں گی۔',
+    'Cancel': 'منسوخ', 'Restore': 'واپس لائیں', 'today': 'آج', 'Saved on ': 'محفوظ کیا گیا: ',
+    'Backup saved in your Downloads': 'بیک اپ آپ کے ڈاؤن لوڈز میں محفوظ ہو گیا', 'This is not a Dua Kitab backup file.': 'یہ دعا کی کتاب کی بیک اپ فائل نہیں ہے۔',
+    'Could not restore. Please try again.': 'واپس نہیں آ سکا۔ دوبارہ کوشش کریں۔', 'Restored. Opening the app again...': 'واپس آ گیا۔ ایپ دوبارہ کھل رہی ہے...',
+    'Language, reading style and display': 'زبان، پڑھنے کا انداز اور ڈسپلے',
+    'Bookmarks and highlights are saved on this phone only. Use Backup to keep a copy.': 'بک مارکس اور نشانات صرف اسی فون پر محفوظ ہوتے ہیں۔ کاپی کے لیے بیک اپ استعمال کریں۔',
     'Daily checklist': 'روزانہ چیک لسٹ', 'Track your daily duas': 'روزانہ کی دعاؤں کا حساب رکھیں', 'Daily': 'روزانہ', 'Completed': 'مکمل', 'Switch date': 'تاریخ بدلیں', 'Optional today': 'آج اختیاری',
     'Choose': 'منتخب کریں', 'Today': 'آج', 'History': 'ریکارڈ', 'Choose sections': 'حصے منتخب کریں', 'Nothing due today': 'آج کچھ باقی نہیں',
     'Choose the sections you read every day': 'وہ حصے منتخب کریں جو آپ روز پڑھتے ہیں',
@@ -769,7 +812,10 @@
     'Count': 'گنتی', 'tap to count': 'گننے کے لیے ٹیپ کریں', 'Reset': 'صفر', 'Count reset to zero': 'گنتی صفر کر دی گئی'
   };
   var UR_PATTERNS = [
-    [/^(\d+) of (\d+) done today$/, 'آج $2 میں سے $1 مکمل'], [/^(\d+) days in a row$/, 'لگاتار $1 دن'],
+    [/^Last backup: (.+)$/, 'آخری بیک اپ: $1'], [/^(\d+) days? ago$/, '$1 دن پہلے'], [/^(\d+) bookmarks?$/, '$1 بک مارک'],
+    [/^(\d+) highlighted pages?$/, '$1 نشان زدہ صفحات'], [/^(\d+) audio bookmarks?$/, '$1 آڈیو بک مارک'], [/^(\d+) bayans? in progress$/, '$1 بیان جاری'],
+    [/^Checklist: (\d+) sections?, (\d+) days? of history$/, 'چیک لسٹ: $1 حصے، $2 دن کا ریکارڈ'], [/^Counter at (\d+)$/, 'گنتی: $1'], [/^Reading at page (\d+)$/, 'صفحہ $1 پر پڑھائی'],
+        [/^(\d+) of (\d+) done today$/, 'آج $2 میں سے $1 مکمل'], [/^(\d+) days in a row$/, 'لگاتار $1 دن'],
     [/^(\d+) done · (\d+) missed \(qaza\)$/, '$1 مکمل · $2 قضا'], [/^p\. (\d+)$/, 'ص $1'], [/^Open page (\d+)$/, 'صفحہ $1 کھولیں'],
         [/^Page (\d+) bookmarked$/, 'صفحہ $1 محفوظ ہو گیا'], [/^Page (\d+)$/, 'صفحہ $1'], [/^Continue at page (\d+)$/, 'صفحہ $1 سے جاری رکھیں'],
     [/^↩ Back to page (\d+)$/, '↩ واپس صفحہ $1'], [/^Enter a page from 1 to (\d+)$/, '1 سے $1 تک صفحہ نمبر لکھیں'],
@@ -1374,6 +1420,64 @@
   $('ckEdit').onclick = function () { ckShow(ckView === 'choose' ? 'today' : 'choose'); };
   $('hCheck').onclick = function () { showPanel('check'); ckWeekEnd = 0; ckShow(Object.keys(S.chk.on).length ? 'today' : 'today'); };
   document.addEventListener('visibilitychange', function () { if (!document.hidden && openPanel === 'check') ckShow(ckView); });
+
+
+  /* ---------- backup and restore (a small file on the phone; nothing leaves it unless the user sends it) ---------- */
+  var BK_KEY = 'duakitab.backupAt';
+  function bkAgo(t) {
+    var d = Math.floor((Date.now() - t) / 864e5), loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
+    var when = new Date(t).toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' });
+    return tr('Last backup: ' + when) + ' (' + (d < 1 ? tr('today') : tr(d + (d === 1 ? ' day ago' : ' days ago'))) + ')';
+  }
+  function bkShowInfo() {
+    var t = +(localStorage.getItem(BK_KEY) || 0);
+    $('bkInfo').textContent = t ? bkAgo(t) : tr('Keep a copy of your bookmarks, highlights, counter, checklist and settings.');
+    $('bkInfo').classList.toggle('bk-old', !!t && Date.now() - t > 30 * 864e5);
+  }
+  function bkSummary(d) {
+    var out = [], n;
+    if ((n = (d.marks || []).length)) out.push(tr(n + (n === 1 ? ' bookmark' : ' bookmarks')));
+    if ((n = Object.keys(d.hl || {}).length)) out.push(tr(n + (n === 1 ? ' highlighted page' : ' highlighted pages')));
+    if ((n = (d.audioMarks || []).length)) out.push(tr(n + (n === 1 ? ' audio bookmark' : ' audio bookmarks')));
+    if ((n = Object.keys(d.audioPos || {}).length)) out.push(tr(n + (n === 1 ? ' bayan in progress' : ' bayans in progress')));
+    if (d.chk && (n = Object.keys(d.chk.on || {}).length)) { var dd = Object.keys(d.chk.days || {}).length; out.push(tr('Checklist: ' + n + (n === 1 ? ' section, ' : ' sections, ') + dd + (dd === 1 ? ' day of history' : ' days of history'))); }
+    if (d.count > 0) out.push(tr('Counter at ' + d.count));
+    if (d.last > 1) out.push(tr('Reading at page ' + d.last));
+    out.push(tr('Language, reading style and display'));
+    return out;
+  }
+  $('bkSave').onclick = function () {
+    save();
+    var now = new Date(), day = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+    var blob = new Blob([JSON.stringify({ app: 'Dua Kitab', kind: 'backup', v: 1, at: now.toISOString(), data: S })], { type: 'application/json' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'dua-kitab-backup-' + day + '.json';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    try { localStorage.setItem(BK_KEY, String(Date.now())); } catch (e) {}
+    bkShowInfo(); toast('Backup saved in your Downloads', null, null, 5000);
+  };
+  var bkPending = null;
+  $('bkLoad').onclick = function () { $('bkFile').value = ''; $('bkFile').click(); };
+  $('bkFile').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    if (f.size > 2e6) return toast('This is not a Dua Kitab backup file.');
+    f.text().then(function (txt) {
+      var j = JSON.parse(txt);
+      if (!j || j.kind !== 'backup' || j.app !== 'Dua Kitab' || !j.data || typeof j.data !== 'object') throw new Error('not ours');
+      bkPending = j.data;
+      var loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
+      $('bkWhen').textContent = tr('Saved on ') + new Date(j.at).toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' });
+      var ul = $('bkList'); ul.textContent = '';
+      bkSummary(j.data).forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
+      showPanel('bkDlg');
+    }).catch(function () { toast('This is not a Dua Kitab backup file.'); });
+  };
+  $('bkCancel').onclick = function () { bkPending = null; closePanel(); };
+  $('bkGo').onclick = function () {
+    if (!bkPending) return;
+    try { localStorage.setItem(KEY, JSON.stringify(bkPending)); localStorage.setItem(BK_KEY, String(Date.now())); } catch (e) { return toast('Could not restore. Please try again.'); }
+    toast('Restored. Opening the app again...'); setTimeout(function () { location.reload(); }, 900);
+  };
+  bkShowInfo();
 
   /* ---------- live-majlis notifications ---------- */
   function pushOK() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
