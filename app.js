@@ -25,15 +25,15 @@
      with a link to the full page. First-time visitors see nothing. */
   var WHATS_NEW = [
     { v: 18, ver: '1.8', date: '20 Dec 2026',
-      items: ['Backup: save your bookmarks, highlights, counter, checklist and settings to a file, and restore them on a new phone.', 'Counter alerts at 7, 10, 33, 70, 313, 450 and every 100.'],
-      ur: ['بیک اپ: اپنے بک مارکس، نشانات، گنتی، چیک لسٹ اور سیٹنگز ایک فائل میں محفوظ کریں اور نئے فون پر واپس لائیں۔', 'گنتی میں 7، 10، 33، 70، 313، 450 اور ہر 100 پر الرٹ۔'],
+      items: ['Backup: save your bookmarks, highlights, counter, checklist and settings to a file, and restore them on a new phone.', 'Counter alerts at 3, 7, 10, 33, 70, 313, 450 and every 100.'],
+      ur: ['بیک اپ: اپنے بک مارکس، نشانات، گنتی، چیک لسٹ اور سیٹنگز ایک فائل میں محفوظ کریں اور نئے فون پر واپس لائیں۔', 'گنتی میں 3، 7، 10، 33، 70، 313، 450 اور ہر 100 پر الرٹ۔'],
       details: ['New "Backup" section on the main page: "Save backup" keeps a small file in your Downloads; "Restore backup" brings everything back, for example after a new install or on a new phone. It shows what will be restored before anything changes.',
                 'The backup covers bookmarks and their names, highlights, the counter, the daily checklist and its history, audio bookmarks and listening places, and your settings.',
-                'Counter alerts: the phone vibrates at 7, 10, 33, 70, 313 and 450, and at every 100 (100, 200, 300 and so on). 33, 313 and every 1000 vibrate twice. On iPhone a soft beep plays instead.',
+                'Counter alerts: the phone vibrates at 3, 7, 10, 33, 70, 313 and 450, and at every 100 (100, 200, 300 and so on). 33, 313 and every 1000 vibrate twice. On iPhone a soft beep plays instead.',
                 'An "Alerts on / off" switch on the counter.'],
       detailsUr: ['مرکزی صفحے پر نیا "بیک اپ" حصہ: "بیک اپ محفوظ کریں" آپ کے ڈاؤن لوڈز میں ایک چھوٹی فائل رکھتا ہے؛ "بیک اپ واپس لائیں" سب کچھ واپس لے آتا ہے، مثلاً دوبارہ انسٹال کرنے پر یا نئے فون پر۔ کچھ بدلنے سے پہلے دکھاتا ہے کہ کیا واپس آئے گا۔',
                   'بیک اپ میں بک مارکس اور ان کے نام، نشانات، گنتی، روزانہ چیک لسٹ اور اس کا ریکارڈ، آڈیو بک مارکس اور سننے کی جگہ، اور آپ کی سیٹنگز شامل ہیں۔',
-                  'گنتی کے الرٹ: فون 7، 10، 33، 70، 313 اور 450 پر، اور ہر 100 پر (100، 200، 300 وغیرہ) وائبریٹ کرتا ہے۔ 33، 313 اور ہر 1000 پر دو بار۔ آئی فون پر وائبریشن کی جگہ ہلکی بیپ۔',
+                  'گنتی کے الرٹ: فون 3، 7، 10، 33، 70، 313 اور 450 پر، اور ہر 100 پر (100، 200، 300 وغیرہ) وائبریٹ کرتا ہے۔ 33، 313 اور ہر 1000 پر دو بار۔ آئی فون پر وائبریشن کی جگہ ہلکی بیپ۔',
                   'گنتی پر "الرٹ آن / آف" کا بٹن۔'] },
     { v: 17, ver: '1.7', date: '12 Dec 2026',
       items: ['Daily checklist: tick the duas you read each day.', 'See your history: what was done and what was missed (qaza).'],
@@ -554,7 +554,7 @@
   $('countOpen').onclick = function () { document.body.classList.add('counting'); drawCount(); drawCntAlert(); };
   $('countClose').onclick = function () { document.body.classList.remove('counting'); };
   /* Milestone alerts: vibrate (Android) or a soft beep (iPhone, which cannot vibrate from a web app), plus a gold flash. */
-  var CNT_MARKS = { 7: 1, 10: 1, 33: 2, 70: 1, 313: 2, 450: 1 }, cntAudio = null;
+  var CNT_MARKS = { 3: 1, 7: 1, 10: 1, 33: 2, 70: 1, 313: 2, 450: 1 }, cntAudio = null;
   function cntMark(n) { return CNT_MARKS[n] || (n % 100 === 0 ? (n % 1000 === 0 ? 2 : 1) : 0); }   // the list, plus every 100
   function cntBeep(times) {
     try {
@@ -569,7 +569,7 @@
     } catch (e) {}
   }
   function drawCntAlert() { var b = $('countAlert'); b.classList.toggle('off', !S.countAlert); b.setAttribute('aria-pressed', S.countAlert); b.querySelector('span').textContent = tr(S.countAlert ? 'Alerts on' : 'Alerts off'); }
-  $('countAlert').onclick = function () { S.countAlert = !S.countAlert; save(); drawCntAlert(); toast(S.countAlert ? 'Alert at 7, 10, 33, 70, 313, 450 and every 100' : 'Milestone alerts off'); };
+  $('countAlert').onclick = function () { S.countAlert = !S.countAlert; save(); drawCntAlert(); toast(S.countAlert ? 'Alert at 3, 7, 10, 33, 70, 313, 450 and every 100' : 'Milestone alerts off'); };
   $('countTap').onclick = function () {
     S.count++; save(); drawCount();
     var m = S.countAlert ? cntMark(S.count) : 0;
@@ -743,7 +743,7 @@
   /* ---------- Urdu menus ---------- */
   var UR = {
     'Alerts on': 'الرٹ آن', 'Alerts off': 'الرٹ بند', 'Milestone alerts off': 'الرٹ بند کر دیے گئے',
-    'Alert at 7, 10, 33, 70, 313, 450 and every 100': '7، 10، 33، 70، 313، 450 اور ہر 100 پر الرٹ',
+    'Alert at 3, 7, 10, 33, 70, 313, 450 and every 100': '3، 7، 10، 33، 70، 313، 450 اور ہر 100 پر الرٹ',
     'Backup': 'بیک اپ', 'Save backup': 'بیک اپ محفوظ کریں', 'Restore backup': 'بیک اپ واپس لائیں',
     'Keep a copy of your bookmarks, highlights, counter, checklist and settings.': 'اپنے بک مارکس، نشانات، گنتی، چیک لسٹ اور سیٹنگز کی کاپی محفوظ رکھیں۔',
     'Restore this backup?': 'یہ بیک اپ واپس لائیں؟', 'It replaces what is on this phone now.': 'اس سے اس فون پر موجود موجودہ معلومات بدل جائیں گی۔',
