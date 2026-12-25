@@ -16,7 +16,7 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var APP_VERSION = '2.0.1', APP_DATE = '25 Dec 2026';   // raise with every update people should know about
+  var APP_VERSION = '2.1', APP_DATE = '25 Dec 2026';   // raise with every update people should know about
   /* Version history. Newest first. For every update add an entry:
        v        internal order number (must go up)      ver / date   what people see
        items    1 to 3 short highlights for the pop-up  ur           the same in Urdu
@@ -394,7 +394,7 @@
     });
     var hu = $('hlList'); hu.textContent = '';
     var hp = Object.keys(S.hl).map(Number).filter(function (p) { return S.hl[p] && S.hl[p].length; }).sort(function (a, b) { return a - b; });
-    if (!hp.length) hu.appendChild(emptyLi('No highlights yet. Tap "Highlight", then drag across a dua.'));
+    if (!hp.length) hu.appendChild(emptyLi('No highlights yet. Tap "More", then "Highlight", then slide your finger over a dua.'));
     hp.forEach(function (p) {
       var c = S.hl[p].length;
       hu.appendChild(li(p, tr(sectionOf(p) + ' (' + c + (c === 1 ? ' highlight)' : ' highlights)')), '', function () { toPage(p); }));
@@ -856,7 +856,8 @@
     'Highlight is on. Slide your finger over a dua. Tap a highlight to remove it.': 'نشان لگانا آن ہے۔ دعا پر انگلی پھیریں۔ نشان ہٹانے کے لیے اس پر ٹیپ کریں۔',
     'Dua Kitab': 'دعا کی کتاب', 'Open the book': 'کتاب کھولیں', 'Bayans': 'بیانات', 'Latest talks on YouTube': 'یوٹیوب پر تازہ بیانات', 'Imani Majalis': 'ایمانی مجالس',
     'Reading style': 'پڑھنے کا انداز', 'Scroll': 'اسکرول', 'Page by page': 'صفحہ بہ صفحہ', 'Light or dark': 'ڈسپلے', 'Same as phone': 'خودکار', 'Light': 'روشن', 'Dark': 'تاریک',
-    'Share and install': 'شیئر اور انسٹال', 'Notify me when a live majlis starts': 'لائیو مجلس شروع ہونے پر مجھے اطلاع دیں', 'Share app': 'ایپ شیئر کریں', 'Settings': 'سیٹنگز', 'More': 'مزید', 'Checklist': 'چیک لسٹ', 'Counter': 'گنتی', 'Find a dua': 'دعا تلاش کریں', 'Add to home screen': 'انسٹال کرنے کا طریقہ',
+    'Share and install': 'شیئر اور انسٹال', 'Notify me when a live majlis starts': 'لائیو مجلس شروع ہونے پر مجھے اطلاع دیں', 'Share app': 'ایپ شیئر کریں',
+    'Salah and morning': 'نماز اور صبح', 'Day and evening': 'دن اور شام', 'Night': 'رات', 'Friday and Ramadan': 'جمعہ اور رمضان', 'More duas': 'مزید دعائیں', 'Settings': 'سیٹنگز', 'More': 'مزید', 'Checklist': 'چیک لسٹ', 'Counter': 'گنتی', 'Find a dua': 'دعا تلاش کریں', 'Add to home screen': 'انسٹال کرنے کا طریقہ',
     'Bookmarks and highlights are saved on this phone only.': 'بک مارکس اور نشانات صرف اسی فون میں محفوظ ہوتے ہیں۔',
     'Contents': 'فہرست', 'Close': 'بند کریں', 'Highlighted pages': 'نشان زدہ صفحات', 'Your bookmarks': 'آپ کے بک مارکس',
     'Share Dua Kitab': 'دعا کی کتاب شیئر کریں', 'Send the link': 'لنک بھیجیں',
@@ -873,7 +874,7 @@
     'Add this book to your home screen to read offline.': 'آف لائن پڑھنے کے لیے یہ کتاب اپنی ہوم اسکرین پر شامل کریں۔', 'Show me': 'دکھائیں',
     'Bookmark removed': 'بک مارک ہٹا دیا گیا', 'Remove': 'ہٹائیں', 'Name': 'نام', 'Name it': 'نام دیں',
     'No bookmarks yet. Tap "Save" on any page.': 'ابھی کوئی بک مارک نہیں۔ کسی بھی صفحے پر "محفوظ" دبائیں۔',
-    'No highlights yet. Tap "Highlight", then drag across a dua.': 'ابھی کوئی نشان نہیں۔ "نشان" دبائیں، پھر دعا پر انگلی پھیریں۔',
+    'No highlights yet. Tap "More", then "Highlight", then slide your finger over a dua.': 'ابھی کوئی نشان نہیں۔ "مزید" دبائیں، پھر "نشان" دبائیں، پھر دعا پر انگلی پھیریں۔',
     'Nothing found. Try another word.': 'کوئی حصہ نہیں ملا۔', 'Highlight removed': 'نشان ہٹا دیا گیا', 'Undo': 'واپس',
     'Press Back once more to close.': 'بند کرنے کے لیے ایک بار پھر Back دبائیں۔', 'Link copied': 'لنک کاپی ہو گیا',
     'Preparing...': 'تیاری ہو رہی ہے...', 'Share link': 'لنک شیئر کریں', 'Share 1 page': '1 صفحہ شیئر کریں',
