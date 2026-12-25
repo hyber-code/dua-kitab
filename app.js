@@ -16,13 +16,14 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var APP_VERSION = '2.1.1', APP_DATE = '25 Dec 2026';   // raise with every update people should know about
+  var APP_VERSION = '2.1', APP_DATE = '25 Dec 2026';   // raise with every update people should know about
   /* Version history. Newest first. For every update add an entry:
        v        internal order number (must go up)      ver / date   what people see
        items    1 to 3 short highlights for the pop-up  ur           the same in Urdu
        details  the full list for the "What's new" page  detailsUr    the same in Urdu
      People who already used the app see the highlights of versions newer than the last one they saw, once,
-     with a link to the full page. First-time visitors see nothing. */
+     with a link to the full page. First-time visitors see nothing.
+     quiet: true  = a silent update: listed on the "What's new" page only, never in the pop-up (needs no items). */
   var NEW20 = ['A new look: the book on top, and everything else one tap away.',
                'Larger text and buttons, easier to read and press.',
                'The counter no longer covers the dua.',
@@ -32,6 +33,15 @@
                  'گنتی اب دعا کو نہیں ڈھانپتی۔',
                  'آپ کے بک مارکس، نشانات، گنتی اور چیک لسٹ سب محفوظ ہیں۔'];
   var WHATS_NEW = [
+    { v: 21, ver: '2.1', date: '25 Dec 2026', quiet: true,
+      details: ['Index: small icons for morning, day, evening and night.',
+                'Counter: the button changes colour again at 3, 7, 10, 33 and so on.',
+                'Bayans: the list stays on the screen even when YouTube does not answer.',
+                'Clearer help text for highlights.'],
+      detailsUr: ['فہرست: صبح، دن، شام اور رات کے چھوٹے آئیکن۔',
+                  'گنتی: 3، 7، 10، 33 وغیرہ پر بٹن کا رنگ پھر سے بدلتا ہے۔',
+                  'بیانات: یوٹیوب سے جواب نہ ملے تب بھی فہرست نظر آتی ہے۔',
+                  'نشان لگانے کی ہدایت اب زیادہ واضح ہے۔'] },
     { v: 20, ver: '2.0', date: '25 Dec 2026', items: NEW20, ur: NEW20UR, details: NEW20, detailsUr: NEW20UR },
     { v: 18, ver: '1.8', date: '20 Dec 2026',
       items: ['Backup: save your bookmarks, highlights, counter, checklist and settings to a file, and restore them on a new phone.', 'Counter alerts at 3, 7, 10, 33, 70, 313, 450 and every 100.'],
@@ -783,18 +793,19 @@
     closePanel(); goTo(v, true);
   };
   function whatsNew(isNewUser) {
-    var latest = WHATS_NEW.reduce(function (m, e) { return Math.max(m, e.v); }, 0);
+    var loud = WHATS_NEW.filter(function (e) { return !e.quiet; });
+    var latest = loud.reduce(function (m, e) { return Math.max(m, e.v); }, 0);
     var seen = +(localStorage.getItem(SEEN_KEY) || 0);
     try { localStorage.setItem(SEEN_KEY, String(latest)); } catch (e) {}
     if (isNewUser || seen >= latest) return;
     var list = $('newList'); list.textContent = ''; var shown = 0;
-    WHATS_NEW.filter(function (e) { return e.v > seen; }).sort(function (a, b) { return b.v - a.v; }).forEach(function (e) {
+    loud.filter(function (e) { return e.v > seen; }).sort(function (a, b) { return b.v - a.v; }).forEach(function (e) {
       (lang === 'ur' && e.ur ? e.ur : e.items).forEach(function (t) {
         if (shown >= 4) return; shown++;
         var li = document.createElement('li'); li.textContent = t; list.appendChild(li);
       });
     });
-    $('newTitle').textContent = tr("What's new in version " + WHATS_NEW.reduce(function (m, e) { return e.v > m.v ? e : m; }).ver);
+    $('newTitle').textContent = tr("What's new in version " + loud.reduce(function (m, e) { return e.v > m.v ? e : m; }).ver);
     $('newDlg').hidden = false; $('scrim').hidden = false;      // over the main page, no history entry
   }
   /* The full "What's new" page: every version, newest first. */
