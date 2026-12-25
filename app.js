@@ -609,7 +609,12 @@
     document.body.classList.toggle('counting', on); $('countOpen').classList.toggle('on', on);
     if (on) { document.body.classList.remove('bars-off'); drawCount(); drawCntAlert(); }
   }
-  $('countOpen').onclick = function () { if (openPanel) closePanel(); setCounting(!document.body.classList.contains('counting')); };
+  var countAt = 0;
+  $('countOpen').onclick = function () {
+    if (openPanel) closePanel();
+    if (Date.now() - countAt < 600) return;      // an accidental double tap must not close it again
+    countAt = Date.now(); setCounting(!document.body.classList.contains('counting'));
+  };
   $('countClose').onclick = function () { setCounting(false); };
   $('hCount').onclick = function () { openBook(); setCounting(true); };
   /* Milestone alerts: vibrate (Android) or a soft beep (iPhone, which cannot vibrate from a web app), plus a gold flash. */

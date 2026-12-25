@@ -41,7 +41,8 @@ html.dark .mark-flag{filter:invert(1) hue-rotate(180deg)}
 #reader.paged{top:calc(var(--toph) + var(--sat));bottom:calc(var(--barh) + var(--sab));display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;direction:rtl;padding:0}
 #reader.paged .pg{flex:0 0 100%;height:100%;max-width:none;margin:0;display:flex;align-items:center;justify-content:center;
   scroll-snap-align:center;scroll-snap-stop:always;direction:ltr}
-#reader.paged .sheet{width:min(100vw, calc((100dvh - var(--sat) - var(--sab) - var(--used)) * 1288 / 1700));box-shadow:none}
+#reader.paged .sheet{width:min(100vw, calc((100vh - var(--sat) - var(--sab) - var(--used)) * 1288 / 1700));   /* older iPhones */
+  width:min(100vw, calc((100dvh - var(--sat) - var(--sab) - var(--used)) * 1288 / 1700));box-shadow:none}
 /* --used: height taken by the bars and the counter, so in page by page the whole dua always fits between them */
 body{--used:calc(var(--toph) + var(--barh))}
 body.bars-off{--used:0px}
@@ -623,3 +624,17 @@ html.ur #toast button{margin:-6px 0 -6px -8px}
 .list .ren{min-width:52px}
 #top .txt{min-width:46px}
 .mini-bar input,html.dark .mini-bar input{height:32px;margin:0;border-radius:0;background:linear-gradient(to right,var(--gold) 0,var(--gold) var(--p,0%),rgba(255,255,255,.25) var(--p,0%)) center/100% 6px no-repeat}
+/* highlighting in page by page: the page moves down so the yellow strip never covers it */
+body.hl-on{--used:calc(var(--toph) + var(--barh) + 72px)}
+body.hl-on #reader.paged{top:calc(var(--toph) + var(--sat) + 72px)}
+/* phone held sideways: keep the page large (a tap hides the bars) and put the counter in one low row */
+@media (max-height:480px){
+  :root{--cnth:62px}
+  body:not(.counting):not(.hl-on){--used:0px}
+  body:not(.counting):not(.hl-on) #reader.paged{top:var(--sat);bottom:var(--sab)}
+  .counter{flex-direction:row;padding-top:4px}
+  .count-tap b{font-size:34px}
+  .count-side{width:auto;flex:0 0 auto}
+  .count-side button{padding:0 12px}
+}
+@media (max-width:350px){ .au-acts{flex-wrap:wrap} .au-mb{flex-basis:100%} }
