@@ -16,14 +16,23 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var APP_VERSION = '1.8', APP_DATE = '20 Dec 2026';   // raise with every update people should know about
+  var APP_VERSION = '2.0', APP_DATE = '25 Dec 2026';   // raise with every update people should know about
   /* Version history. Newest first. For every update add an entry:
        v        internal order number (must go up)      ver / date   what people see
        items    1 to 3 short highlights for the pop-up  ur           the same in Urdu
        details  the full list for the "What's new" page  detailsUr    the same in Urdu
      People who already used the app see the highlights of versions newer than the last one they saw, once,
      with a link to the full page. First-time visitors see nothing. */
+  var NEW20 = ['A new look: the book on top, and everything else one tap away.',
+               'Larger text and buttons, easier to read and press.',
+               'The counter no longer covers the dua.',
+               'Your bookmarks, highlights, counter and checklist are all still here.'],
+      NEW20UR = ['نیا انداز: کتاب سب سے اوپر، باقی سب ایک ٹیپ پر۔',
+                 'لکھائی اور بٹن بڑے، پڑھنے اور دبانے میں آسان۔',
+                 'گنتی اب دعا کو نہیں ڈھانپتی۔',
+                 'آپ کے بک مارکس، نشانات، گنتی اور چیک لسٹ سب محفوظ ہیں۔'];
   var WHATS_NEW = [
+    { v: 20, ver: '2.0', date: '25 Dec 2026', items: NEW20, ur: NEW20UR, details: NEW20, detailsUr: NEW20UR },
     { v: 18, ver: '1.8', date: '20 Dec 2026',
       items: ['Backup: save your bookmarks, highlights, counter, checklist and settings to a file, and restore them on a new phone.', 'Counter alerts at 3, 7, 10, 33, 70, 313, 450 and every 100.'],
       ur: ['بیک اپ: اپنے بک مارکس، نشانات، گنتی، چیک لسٹ اور سیٹنگز ایک فائل میں محفوظ کریں اور نئے فون پر واپس لائیں۔', 'گنتی میں 3، 7، 10، 33، 70، 313، 450 اور ہر 100 پر الرٹ۔'],
@@ -309,7 +318,7 @@
     requestAnimationFrame(function () { goTo(p); });
   }
   window.addEventListener('resize', function () {
-    if (!D) return;
+    if (!D || !pages.length) return;
     var p = cur; quiet = Date.now() + 400;
     requestAnimationFrame(function () { goTo(p); });
   });
@@ -320,7 +329,7 @@
   function applyTheme() {
     document.documentElement.classList.toggle('dark', isDark());
     var meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.content = '#14532d';
+    if (meta) meta.content = isDark() ? '#0a2f1f' : '#0b3d27';
     Array.prototype.forEach.call($('themeSeg').children, function (b) { b.classList.toggle('on', b.dataset.theme === S.theme); });
   }
   if (mq.addEventListener) mq.addEventListener('change', function () { if (S) applyTheme(); });
@@ -345,10 +354,20 @@
     save();
   }
   function markLabel(p) { return S.names[p] || sectionOf(p); }
+  function removeMark(p) {                   // with Undo, which also brings the name back
+    var name = S.names[p];
+    toggleMark(p); delete S.names[p]; save();
+    toast('Bookmark removed', 'Undo', function () {
+      if (S.marks.indexOf(p) < 0) toggleMark(p);
+      if (name) S.names[p] = name;
+      save(); if (openPanel === 'marks') renderMarks(); if (openPanel === 'home') drawHomeMarks();
+    }, 6000);
+  }
   $('bSave').onclick = function () {
+    if (openPanel === 'more') closePanel();
     var p = cur;
-    if (toggleMark(p)) toast('Page ' + p + ' bookmarked', 'Name it', function () { nameMark(p); });
-    else { delete S.names[p]; save(); toast('Bookmark removed'); }
+    if (S.marks.indexOf(p) >= 0) removeMark(p);
+    else { toggleMark(p); toast('Page ' + p + ' bookmarked', 'Name it', function () { nameMark(p); }); }
   };
   function li(num, en, ur, onGo, onDel, isCur) {
     var l = document.createElement('li'); if (isCur) l.className = 'cur';
@@ -366,8 +385,8 @@
     var ul = $('marksList'); ul.textContent = '';
     if (!S.marks.length) ul.appendChild(emptyLi('No bookmarks yet. Tap "Save" on any page.'));
     S.marks.forEach(function (p) {
-      var row = li(p, markLabel(p), '', function () { closePanel(); goTo(p, true); },
-        function () { toggleMark(p); delete S.names[p]; save(); renderMarks(); });
+      var row = li(p, markLabel(p), '', function () { toPage(p); },
+        function () { removeMark(p); renderMarks(); });
       var nb = document.createElement('button'); nb.className = 'ren'; nb.textContent = tr('Name');
       nb.onclick = function () { nameMark(p); renderMarks(); };
       row.insertBefore(nb, row.lastChild);
@@ -378,33 +397,68 @@
     if (!hp.length) hu.appendChild(emptyLi('No highlights yet. Tap "Highlight", then drag across a dua.'));
     hp.forEach(function (p) {
       var c = S.hl[p].length;
-      hu.appendChild(li(p, tr(sectionOf(p) + ' (' + c + (c === 1 ? ' highlight)' : ' highlights)')), '', function () { closePanel(); goTo(p, true); }));
+      hu.appendChild(li(p, tr(sectionOf(p) + ' (' + c + (c === 1 ? ' highlight)' : ' highlights)')), '', function () { toPage(p); }));
     });
       var au = $('audioMarksList'); au.textContent = '';
     if (!S.audioMarks.length) au.appendChild(emptyLi('No audio bayans bookmarked yet. Tap the bookmark icon on any audio bayan.'));
     S.audioMarks.forEach(function (m) {
       var dt = new Date(m.date + 'T12:00:00Z'), loc = lang === 'ur' ? 'ur-PK' : 'en-GB';
       au.appendChild(li('\u25B6', dt.toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + m.title, '',
-        function () { closePanel(); openAudio(m.file); },
-        function () { S.audioMarks = S.audioMarks.filter(function (x) { return x.file !== m.file; }); save(); renderMarks(); }));
+        function () { openAudio(m.file); },
+        function () {
+          var was = S.audioMarks.slice();
+          S.audioMarks = S.audioMarks.filter(function (x) { return x.file !== m.file; }); save(); renderMarks();
+          toast('Bookmark removed', 'Undo', function () { S.audioMarks = was; save(); if (openPanel === 'marks') renderMarks(); }, 6000);
+        }));
     });
 
   }
 
 
   /* ---------- index ---------- */
+  /* Other spellings and everyday words people search for. Never shown; the titles stay as printed in the book.
+     Matched to a section by the start of its English title. */
+  var FIND = [
+    [/^Morning Duas/, 'fajr subah subha namaz salah salat sunnat prayer dawn صبح نماز'],
+    [/after Fard/, 'farz namaz salah salat prayer fajr zuhr zohar dhuhr asr asar maghrib magrib isha esha ظہر عصر مغرب عشاء نماز'],
+    [/after Fajr/, 'subah subha morning namaz salah salat prayer صبح نماز'],
+    [/^Morning Azkaar/, 'subah subha azkar adhkar zikr dhikr ذکر'],
+    [/^Day Azkaar/, 'din daily azkar adhkar zikr dhikr دن ذکر'],
+    [/^Evening Azkaar/, 'sham shaam azkar adhkar zikr dhikr ذکر'],
+    [/time of Asar/, 'asr namaz salah salat prayer عصر نماز'],
+    [/after Maghrib/, 'magrib namaz salah salat prayer نماز'],
+    [/^Night Azkaar/, 'raat azkar adhkar zikr dhikr isha esha ذکر عشاء'],
+    [/Bedtime/, 'sleep sleeping sone sona neend night raat azkar adhkar نیند سونا رات'],
+    [/^Tahujjad/, 'tahajjud tahajud tahajjad night raat namaz salah salat prayer رات نماز'],
+    [/^Friday/, 'jumma jummah juma jumah jumuah'],
+    [/Ramadan/, 'ramzan ramazan ramadhan roza rozah fasting fast روزہ'],
+    [/^Eessal/, 'isal e sawab isaal esal esaal eesal eisal savab thawab'],
+    [/^Salawat/, 'durood darood durud darud sharif khizri درود شریف'],
+    [/^Isteghfar/, 'istighfar astaghfar astaghfirullah istigfar tawbah tauba toba forgiveness استغفار'],
+    [/^Ayat-e/, 'ayat karima ayatul kareema karimah'],
+    [/^Dua Noor/, 'dua e noor nur light']
+  ];
+  /* Headings by time of day in the Index. Off until the compiler has approved the heading words. */
+  var INDEX_GROUPS = false;
+  var GROUPS = [[10, 'Salah and morning'], [86, 'Day and evening'], [163, 'Night'], [181, 'Friday and Ramadan'], [189, 'More duas']];
+  function plain(t) {                        // same word however it is typed: case, apostrophes, dashes, Arabic letters and marks
+    return t.toLowerCase().replace(/['\u2018\u2019`]/g, '').replace(/[-\u2013]/g, ' ').replace(/[\u064B-\u0652\u0670]/g, '')
+      .replace(/\u064A/g, '\u06CC').replace(/\u0643/g, '\u06A9').replace(/\s+/g, ' ').trim();
+  }
   function renderIndex() {
-    var q = $('indexSearch').value.trim().toLowerCase();
+    var q = plain($('indexSearch').value), words = q.split(' ');
     var ul = $('indexList'); ul.textContent = '';
     var curSec = null;
     D.sections.forEach(function (s) { if (s.page <= cur) curSec = s; });
     var n = 0;
     D.sections.forEach(function (s) {
-      if (q && s.en.toLowerCase().indexOf(q) < 0 && s.ur.indexOf(q) < 0 && String(s.page).indexOf(q) !== 0) return;
+      var hay = plain(s.en + ' ' + s.ur + ' ' + FIND.filter(function (f) { return f[0].test(s.en); }).map(function (f) { return f[1]; }).join(' '));
+      if (q && String(s.page).indexOf(q) !== 0 && !words.every(function (w) { return hay.indexOf(w) >= 0; })) return;
       n++;
-      ul.appendChild(li(s.page, s.en, s.ur, function () { closePanel(); goTo(s.page, true); }, null, s === curSec));
+      if (INDEX_GROUPS && !q) GROUPS.forEach(function (g) { if (g[0] === s.page) { var h = document.createElement('li'); h.className = 'grp'; h.textContent = tr(g[1]); ul.appendChild(h); } });
+      ul.appendChild(li(s.page, s.en, s.ur, function () { toPage(s.page); }, null, s === curSec));
     });
-    if (!n) ul.appendChild(emptyLi('No section matches.'));
+    if (!n) ul.appendChild(emptyLi('Nothing found. Try another word.'));
   }
   $('indexSearch').oninput = renderIndex;
 
@@ -421,11 +475,11 @@
   }
   function setHl(on) {
     document.body.classList.toggle('hl-on', on);
-    $('bHl').classList.toggle('on', on);
+    $('bMore').classList.toggle('on', on);
     $('hlBanner').hidden = !on;
     if (on) document.body.classList.remove('bars-off');
   }
-  $('bHl').onclick = function () { setHl(!document.body.classList.contains('hl-on')); };
+  $('bHl').onclick = function () { closePanel(); setHl(!document.body.classList.contains('hl-on')); };
   $('hlDone').onclick = function () { setHl(false); };
   var drag = null;
   function frac(layer, e) {
@@ -551,8 +605,13 @@
   reader.addEventListener('touchend', endPinch); reader.addEventListener('touchcancel', endPinch);
   /* Counter: a plain count of recitations. It does not know which dua is being read, so there is no target. */
   function drawCount() { $('countNum').textContent = S.count; }
-  $('countOpen').onclick = function () { document.body.classList.add('counting'); drawCount(); drawCntAlert(); };
-  $('countClose').onclick = function () { document.body.classList.remove('counting'); };
+  function setCounting(on) {
+    document.body.classList.toggle('counting', on); $('countOpen').classList.toggle('on', on);
+    if (on) { document.body.classList.remove('bars-off'); drawCount(); drawCntAlert(); }
+  }
+  $('countOpen').onclick = function () { if (openPanel) closePanel(); setCounting(!document.body.classList.contains('counting')); };
+  $('countClose').onclick = function () { setCounting(false); };
+  $('hCount').onclick = function () { openBook(); setCounting(true); };
   /* Milestone alerts: vibrate (Android) or a soft beep (iPhone, which cannot vibrate from a web app), plus a gold flash. */
   var CNT_MARKS = { 3: 1, 7: 1, 10: 1, 33: 2, 70: 1, 313: 2, 450: 1 }, cntAudio = null;
   function cntMark(n) { return CNT_MARKS[n] || (n % 100 === 0 ? (n % 1000 === 0 ? 2 : 1) : 0); }   // the list, plus every 100
@@ -569,7 +628,7 @@
     } catch (e) {}
   }
   function drawCntAlert() { var b = $('countAlert'); b.classList.toggle('off', !S.countAlert); b.setAttribute('aria-pressed', S.countAlert); b.querySelector('span').textContent = tr(S.countAlert ? 'Alerts on' : 'Alerts off'); }
-  $('countAlert').onclick = function () { S.countAlert = !S.countAlert; save(); drawCntAlert(); toast(S.countAlert ? 'Alert at 3, 7, 10, 33, 70, 313, 450 and every 100' : 'Milestone alerts off'); };
+  $('countAlert').onclick = function () { S.countAlert = !S.countAlert; save(); drawCntAlert(); toast(S.countAlert ? 'Alert at 3, 7, 10, 33, 70, 313, 450 and every 100' : 'Counter alerts off'); };
   $('countTap').onclick = function () {
     S.count++; save(); drawCount();
     var m = S.countAlert ? cntMark(S.count) : 0;
@@ -592,6 +651,13 @@
   $('prev').onclick = function () { goTo(cur - 1); };
   $('next').onclick = function () { goTo(cur + 1); };
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (!$('newDlg').hidden) closeNew();
+      else if (openPanel && openPanel !== 'home') closePanel();
+      else if (document.body.classList.contains('hl-on')) setHl(false);
+      else if (document.body.classList.contains('counting')) setCounting(false);
+      return;
+    }
     if (openPanel || e.target.tagName === 'INPUT') return;
     if (e.key === 'ArrowLeft' || e.key === 'PageDown') { goTo(cur + 1); e.preventDefault(); }
     if (e.key === 'ArrowRight' || e.key === 'PageUp') { goTo(cur - 1); e.preventDefault(); }
@@ -601,12 +667,22 @@
   /* Screens and the Back button.
      History: [base] = main page level, [guard] = reading the book, [panel] = a screen on top.
      The main page (home) is the root: Bayans etc. return to it; Back on it asks before closing. */
-  var HOME_CHILD = { bayans: 1, appShare: 1, install: 1, changes: 1, audio: 1, check: 1, bkDlg: 1 };
-  var closing = false, leaving = false;
-  function showPanel(id) {
+  var HOME_CHILD = { bayans: 1, appShare: 1, install: 1, changes: 1, audio: 1, check: 1, bkDlg: 1, settings: 1 };
+  /* Index and Bookmarks open from the main page or from the book: viaHome says which, so Back returns to the right one.
+     Screens opened from Settings go back to Settings. */
+  var closing = false, leaving = false, afterClose = null, viaHome = false, viaSettings = false;
+  function homeKid() { return HOME_CHILD[openPanel] || viaHome; }
+  function goUp() { if (viaSettings) showPanel('settings'); else showHome(); }
+  function showPanel(id, fromHome) {
     var had = !!openPanel && openPanel !== 'exitDlg';   // the close question has no history entry of its own
+    var fromSet = openPanel === 'settings' && (id === 'install' || id === 'bkDlg');
     if (openPanel) hidePanel();
-    leaving = false;
+    leaving = false; viaHome = !!fromHome; viaSettings = fromSet;
+    if (id === 'index' || id === 'marks') {
+      $(id).classList.toggle('full', viaHome);
+      $(id).querySelector('.close').textContent = tr(viaHome ? '‹ Home' : 'Close');
+    }
+    document.body.classList.toggle('more-open', id === 'more');
     openPanel = id; $(id).hidden = false; $('scrim').hidden = false;
     var st = history.state || {};
     try {
@@ -633,10 +709,10 @@
     setTimeout(function () { if (D && !touched && !reader.classList.contains('zoom')) { quiet = Date.now() + 500; goTo(cur); } }, 300);
   });
   var deepGuard = false;
-  function hidePanel() { if (!openPanel) return; if (openPanel === 'bayans') stopPlayer(); if (openPanel === 'audio') stopAudio(); $(openPanel).hidden = true; $('scrim').hidden = true; openPanel = null; }
+  function hidePanel() { if (!openPanel) return; if (openPanel === 'bayans') stopPlayer(); if (openPanel === 'audio') stopAudio(); $(openPanel).hidden = true; $('scrim').hidden = true; openPanel = null; document.body.classList.remove('more-open'); }
   function closePanel() {
     if (!openPanel) return;
-    if (openPanel === 'exitDlg' || HOME_CHILD[openPanel]) { showHome(); return; }
+    if (openPanel === 'exitDlg' || homeKid()) { goUp(); return; }
     if (openPanel === 'home') { openBook(); return; }
     hidePanel();
     try { if (history.state && history.state.panel) { closing = true; history.back(); } } catch (e) {}
@@ -645,16 +721,21 @@
     hidePanel();
     try { history.replaceState({ guard: 1 }, ''); } catch (e) {}
   }
+  function toPage(p) {                       // from a list to a page of the book
+    if (homeKid()) openBook(); else closePanel();
+    goTo(p, true);
+  }
   window.addEventListener('popstate', function () {
     if (!$('newDlg').hidden) closeNew();
-    if (closing) { closing = false; return; }
+    if (closing) { closing = false; var f = afterClose; afterClose = null; if (f) f(); return; }
     if (!D || leaving) return;
     if (openPanel === 'home') {               // Back on the main page: ask before closing (no new history entry)
       hidePanel(); openPanel = 'exitDlg'; $('exitDlg').hidden = false; $('scrim').hidden = false; return;
     }
     if (openPanel === 'exitDlg') { hidePanel(); return; }
-    if (openPanel && !HOME_CHILD[openPanel]) { hidePanel(); return; }   // Index, Bookmarks...: back to the page
-    hidePanel(); showHome();                  // Bayans or the book itself: back to the main page
+    if (openPanel && !homeKid()) { hidePanel(); return; }   // Index, Bookmarks... opened from the book: back to the page
+    var up = openPanel ? goUp : showHome;
+    hidePanel(); up();                        // Bayans or the book itself: back to the main page
   });
   $('exitStay').onclick = closePanel;
   $('exitGo').onclick = function () {
@@ -667,10 +748,14 @@
   document.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closePanel(); });
 
   $('bHome').onclick = function () {
-    showHome();
+    if (openPanel === 'more') { afterClose = showHome; closePanel(); } else showHome();
   };
   $('bIndex').onclick = function () { $('indexSearch').value = ''; renderIndex(); showPanel('index'); };
   $('bMarks').onclick = function () { renderMarks(); showPanel('marks'); };
+  $('bMore').onclick = function () { if (openPanel === 'more') closePanel(); else showPanel('more'); };
+  $('hIndex').onclick = function () { $('indexSearch').value = ''; renderIndex(); showPanel('index', true); };
+  $('hMarks').onclick = function () { renderMarks(); showPanel('marks', true); };
+  $('hSettings').onclick = function () { bkShowInfo(); showPanel('settings'); };
   $('pageBtn').onclick = function () {
     $('gotoInput').value = ''; showPanel('goto');
     setTimeout(function () { $('gotoInput').focus(); }, 50);
@@ -701,7 +786,7 @@
     var box = $('changesList'); box.textContent = '';
     WHATS_NEW.slice().sort(function (a, b) { return b.v - a.v; }).forEach(function (e) {
       var h = document.createElement('h3'); h.textContent = tr('Version') + ' ' + e.ver;
-      var d = document.createElement('small'); d.textContent = e.date; h.appendChild(d);
+      var d = document.createElement('small'); d.textContent = e.date; d.dir = 'ltr'; h.appendChild(d);
       var ul = document.createElement('ul'); ul.className = 'new-list';
       (lang === 'ur' && e.detailsUr ? e.detailsUr : e.details).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
       box.appendChild(h); box.appendChild(ul);
@@ -712,8 +797,7 @@
   function closeNew() { $('newDlg').hidden = true; if (!openPanel) $('scrim').hidden = true; }
   $('newOk').onclick = closeNew;
   $('newGo').onclick = function () { closeNew(); showChanges(); };
-  function showHome() {
-    $('tBook1Sub').textContent = tr(cur > 1 ? 'Continue at page ' + cur : 'Open the book');
+  function drawHomeMarks() {
     var box = $('homeMarks'), list = $('homeMarksList'); list.textContent = '';
     S.marks.slice(0, 12).forEach(function (p) {
       var b = document.createElement('button'); b.className = 'chip';
@@ -724,7 +808,10 @@
       list.appendChild(b);
     });
     box.hidden = !S.marks.length;
-    ckTile();
+  }
+  function showHome() {
+    $('tBook1Sub').textContent = tr(cur > 1 && !(newUser && cur === D.contentsPage) ? 'Continue at page ' + cur : 'Open the book');
+    drawHomeMarks(); ckTile();
     showPanel('home');
     checkLive();
   }
@@ -742,7 +829,7 @@
   };
   /* ---------- Urdu menus ---------- */
   var UR = {
-    'Alerts on': 'الرٹ آن', 'Alerts off': 'الرٹ بند', 'Milestone alerts off': 'الرٹ بند کر دیے گئے',
+    'Alerts on': 'الرٹ آن', 'Alerts off': 'الرٹ بند', 'Counter alerts off': 'الرٹ بند کر دیے گئے',
     'Alert at 3, 7, 10, 33, 70, 313, 450 and every 100': '3، 7، 10، 33، 70، 313، 450 اور ہر 100 پر الرٹ',
     'Backup': 'بیک اپ', 'Save backup': 'بیک اپ محفوظ کریں', 'Restore backup': 'بیک اپ واپس لائیں',
     'Keep a copy of your bookmarks, highlights, counter, checklist and settings.': 'اپنے بک مارکس، نشانات، گنتی، چیک لسٹ اور سیٹنگز کی کاپی محفوظ رکھیں۔',
@@ -753,7 +840,7 @@
     'Language, reading style and display': 'زبان، پڑھنے کا انداز اور ڈسپلے',
     'Bookmarks and highlights are saved on this phone only. Use Backup to keep a copy.': 'بک مارکس اور نشانات صرف اسی فون پر محفوظ ہوتے ہیں۔ کاپی کے لیے بیک اپ استعمال کریں۔',
     'Daily checklist': 'روزانہ چیک لسٹ', 'Track your daily duas': 'روزانہ کی دعاؤں کا حساب رکھیں', 'Daily': 'روزانہ', 'Completed': 'مکمل', 'Switch date': 'تاریخ بدلیں', 'Optional today': 'آج اختیاری',
-    'Choose': 'منتخب کریں', 'Today': 'آج', 'History': 'ریکارڈ', 'Choose sections': 'حصے منتخب کریں', 'Nothing due today': 'آج کچھ باقی نہیں',
+    'Edit list': 'منتخب کریں', 'Today': 'آج', 'History': 'ریکارڈ', 'Choose sections': 'حصے منتخب کریں', 'Nothing due today': 'آج کچھ باقی نہیں',
     'Choose the sections you read every day': 'وہ حصے منتخب کریں جو آپ روز پڑھتے ہیں',
     'Then tick them off each day. Your record stays on this phone.': 'پھر روز ان پر نشان لگائیں۔ آپ کا ریکارڈ اسی فون پر رہتا ہے۔',
     'Nothing due today. Friday and Ramadan duas appear on their days.': 'آج کچھ باقی نہیں۔ جمعہ اور رمضان کی دعائیں اپنے دنوں میں نظر آتی ہیں۔',
@@ -763,10 +850,10 @@
     'Missed (qaza)': 'قضا', 'Today, still open': 'آج، ابھی باقی', 'Earlier week': 'پچھلا ہفتہ', 'Later week': 'اگلا ہفتہ',
     'Home': 'ہوم', 'Index': 'فہرست', 'Bookmarks': 'بک مارکس', 'Save': 'محفوظ', 'Saved': '✓ محفوظ', 'Highlight': 'نشان', 'Share': 'شیئر',
     '‹ Prev': '‹ پچھلا', 'Next ›': 'اگلا ›', 'Done': 'ٹھیک',
-    'Highlighter on. Drag across a dua. Tap a highlight to remove it.': 'نشان لگانا آن ہے۔ دعا پر انگلی پھیریں۔ نشان ہٹانے کے لیے اس پر ٹیپ کریں۔',
+    'Highlight is on. Slide your finger over a dua. Tap a highlight to remove it.': 'نشان لگانا آن ہے۔ دعا پر انگلی پھیریں۔ نشان ہٹانے کے لیے اس پر ٹیپ کریں۔',
     'Dua Kitab': 'دعا کی کتاب', 'Open the book': 'کتاب کھولیں', 'Bayans': 'بیانات', 'Latest talks on YouTube': 'یوٹیوب پر تازہ بیانات', 'Imani Majalis': 'ایمانی مجالس',
-    'Reading style': 'پڑھنے کا انداز', 'Scroll': 'اسکرول', 'Page by page': 'صفحہ بہ صفحہ', 'Display': 'ڈسپلے', 'Auto': 'خودکار', 'Light': 'روشن', 'Dark': 'تاریک',
-    'Share and install': 'شیئر اور انسٹال', 'Share this app': 'یہ ایپ شیئر کریں', 'How to install': 'انسٹال کرنے کا طریقہ',
+    'Reading style': 'پڑھنے کا انداز', 'Scroll': 'اسکرول', 'Page by page': 'صفحہ بہ صفحہ', 'Light or dark': 'ڈسپلے', 'Same as phone': 'خودکار', 'Light': 'روشن', 'Dark': 'تاریک',
+    'Share and install': 'شیئر اور انسٹال', 'Notify me when a live majlis starts': 'لائیو مجلس شروع ہونے پر مجھے اطلاع دیں', 'Share app': 'ایپ شیئر کریں', 'Settings': 'سیٹنگز', 'More': 'مزید', 'Checklist': 'چیک لسٹ', 'Counter': 'گنتی', 'Find a dua': 'دعا تلاش کریں', 'Add to home screen': 'انسٹال کرنے کا طریقہ',
     'Bookmarks and highlights are saved on this phone only.': 'بک مارکس اور نشانات صرف اسی فون میں محفوظ ہوتے ہیں۔',
     'Contents': 'فہرست', 'Close': 'بند کریں', 'Highlighted pages': 'نشان زدہ صفحات', 'Your bookmarks': 'آپ کے بک مارکس',
     'Share Dua Kitab': 'دعا کی کتاب شیئر کریں', 'Send the link': 'لنک بھیجیں',
@@ -784,7 +871,7 @@
     'Bookmark removed': 'بک مارک ہٹا دیا گیا', 'Remove': 'ہٹائیں', 'Name': 'نام', 'Name it': 'نام دیں',
     'No bookmarks yet. Tap "Save" on any page.': 'ابھی کوئی بک مارک نہیں۔ کسی بھی صفحے پر "محفوظ" دبائیں۔',
     'No highlights yet. Tap "Highlight", then drag across a dua.': 'ابھی کوئی نشان نہیں۔ "نشان" دبائیں، پھر دعا پر انگلی پھیریں۔',
-    'No section matches.': 'کوئی حصہ نہیں ملا۔', 'Highlight removed': 'نشان ہٹا دیا گیا', 'Undo': 'واپس',
+    'Nothing found. Try another word.': 'کوئی حصہ نہیں ملا۔', 'Highlight removed': 'نشان ہٹا دیا گیا', 'Undo': 'واپس',
     'Press Back once more to close.': 'بند کرنے کے لیے ایک بار پھر Back دبائیں۔', 'Link copied': 'لنک کاپی ہو گیا',
     'Preparing...': 'تیاری ہو رہی ہے...', 'Share link': 'لنک شیئر کریں', 'Share 1 page': '1 صفحہ شیئر کریں',
     'Loading the latest bayans...': 'تازہ بیانات لوڈ ہو رہے ہیں...',
@@ -800,7 +887,7 @@
     'On iPhone: first add the app to your Home Screen (Share, then Add to Home Screen), open it from there, then tap this button.': 'آئی فون پر: پہلے ایپ کو ہوم اسکرین پر شامل کریں (Share، پھر Add to Home Screen)، وہاں سے کھولیں، پھر یہ بٹن دبائیں۔',
     'This phone or browser cannot show notifications.': 'یہ فون یا براؤزر اطلاعات نہیں دکھا سکتا۔',
     'Zoomed in. Double-tap or pinch to zoom out.': 'صفحہ بڑا کر دیا گیا۔ چھوٹا کرنے کے لیے دو بار ٹیپ کریں یا دو انگلیوں سے سمیٹیں۔',
-    'Introduction': 'تعارف', '↩ Back to Contents': '↩ واپس فہرست', 'Search sections': 'حصے تلاش کریں', 'Open Bayans': 'بیانات کھولیں',
+    'Introduction': 'تعارف', '↩ Back to Contents': '↩ واپس فہرست', 'Open Bayans': 'بیانات کھولیں',
     'Name for this bookmark (for example: After Fajr)': 'اس بک مارک کا نام (مثلاً: فجر کے بعد)',
     "What's new": 'نیا کیا ہے', 'See all changes': 'تمام تبدیلیاں دیکھیں', "See what's new": 'دیکھیں نیا کیا ہے', 'Version': 'ورژن',
     'Audio bayans': 'آڈیو بیانات', 'Listen or download': 'سنیں یا ڈاؤن لوڈ کریں', 'Play': 'چلائیں', 'Download': 'ڈاؤن لوڈ',
@@ -809,13 +896,13 @@
     'Loading...': 'لوڈ ہو رہا ہے...', 'Could not load the audio bayans. They need an internet connection.': 'آڈیو بیانات لوڈ نہیں ہو سکے۔ ان کے لیے انٹرنیٹ ضروری ہے۔',
     'Bookmark': 'بک مارک', 'This audio bayan is no longer available.': 'یہ آڈیو بیان اب دستیاب نہیں۔', 'Audio bayan bookmarked': 'آڈیو بیان محفوظ ہو گیا', 'No audio bayans bookmarked yet. Tap the bookmark icon on any audio bayan.': 'ابھی کوئی آڈیو بیان محفوظ نہیں۔ کسی بھی آڈیو بیان پر بک مارک کا نشان دبائیں۔',
     'Continue listening': 'سننا جاری رکھیں', 'Resume': 'جاری رکھیں', 'Listened': 'سن لیا', 'Ready to share': 'شیئر کے لیے تیار', 'Tap Share, then paste the copied message in the chat.': 'شیئر دبائیں، پھر کاپی شدہ پیغام چیٹ میں پیسٹ کریں۔', 'Could not prepare the file. Check your internet.': 'فائل تیار نہیں ہو سکی۔ انٹرنیٹ چیک کریں۔',
-    'Count': 'گنتی', 'tap to count': 'گننے کے لیے ٹیپ کریں', 'Reset': 'صفر', 'Count reset to zero': 'گنتی صفر کر دی گئی'
+    'Count': 'گنتی', 'Tap to count': 'گننے کے لیے ٹیپ کریں', 'Reset': 'صفر', 'Count reset to zero': 'گنتی صفر کر دی گئی'
   };
   var UR_PATTERNS = [
     [/^Last backup: (.+)$/, 'آخری بیک اپ: $1'], [/^(\d+) days? ago$/, '$1 دن پہلے'], [/^(\d+) bookmarks?$/, '$1 بک مارک'],
     [/^(\d+) highlighted pages?$/, '$1 نشان زدہ صفحات'], [/^(\d+) audio bookmarks?$/, '$1 آڈیو بک مارک'], [/^(\d+) bayans? in progress$/, '$1 بیان جاری'],
     [/^Checklist: (\d+) sections?, (\d+) days? of history$/, 'چیک لسٹ: $1 حصے، $2 دن کا ریکارڈ'], [/^Counter at (\d+)$/, 'گنتی: $1'], [/^Reading at page (\d+)$/, 'صفحہ $1 پر پڑھائی'],
-        [/^(\d+) of (\d+) done today$/, 'آج $2 میں سے $1 مکمل'], [/^(\d+) days in a row$/, 'لگاتار $1 دن'],
+        [/^(\d+) of (\d+) done today$/, 'آج $2 میں سے $1 مکمل'], 
     [/^(\d+) done · (\d+) missed \(qaza\)$/, '$1 مکمل · $2 قضا'], [/^p\. (\d+)$/, 'ص $1'], [/^Open page (\d+)$/, 'صفحہ $1 کھولیں'],
         [/^Page (\d+) bookmarked$/, 'صفحہ $1 محفوظ ہو گیا'], [/^Page (\d+)$/, 'صفحہ $1'], [/^Continue at page (\d+)$/, 'صفحہ $1 سے جاری رکھیں'],
     [/^↩ Back to page (\d+)$/, '↩ واپس صفحہ $1'], [/^Enter a page from 1 to (\d+)$/, '1 سے $1 تک صفحہ نمبر لکھیں'],
@@ -834,16 +921,18 @@
     for (var i = 0; i < UR_PATTERNS.length; i++) if (UR_PATTERNS[i][0].test(s)) return s.replace(UR_PATTERNS[i][0], UR_PATTERNS[i][1]);
     return s;
   }
+  var UR_ARIA = { 'Previous page': 'پچھلا', 'Next page': 'اگلا', 'Dark mode on or off': 'تاریک', 'Stop': 'بند کریں', 'Dismiss': 'بند کریں', 'Play or pause': 'چلائیں', 'More': 'مزید', 'Find a dua': 'دعا تلاش کریں' };
   function applyLang() {                 // once at start: the page reloads when the language is changed
     lang = S.lang === 'ur' ? 'ur' : 'en';
     Array.prototype.forEach.call($('langSeg').children, function (b) { b.classList.toggle('on', b.dataset.lang === lang); });
     if (lang !== 'ur') return;
     document.documentElement.classList.add('ur');
+    Array.prototype.forEach.call(document.querySelectorAll('[aria-label]'), function (el) { var a = UR_ARIA[el.getAttribute('aria-label')]; if (a) el.setAttribute('aria-label', a); });
     $('pageBtn').innerHTML = 'صفحہ <span id="cur">1</span> / <span id="tot">1</span>';
     $('gotoForm').querySelector('label').innerHTML = 'صفحہ نمبر (1 سے <span id="gotoMax"></span> تک)';
     $('installIos').querySelector('ol').innerHTML = '<li>Safari میں نیچے <b>Share</b> بٹن دبائیں (Chrome میں اوپر دائیں جانب)۔</li><li>نیچے جا کر <b>Add to Home Screen</b> دبائیں۔</li><li><b>Add</b> دبائیں۔ پھر نئے آئیکن سے کھولیں۔</li>';
     $('installAndroid').querySelector('ol').innerHTML = '<li>Chrome میں اوپر دائیں جانب <b>تین نقطوں</b> والا مینو دبائیں۔</li><li><b>Install app</b> یا <b>Add to Home screen</b> دبائیں۔</li>';
-    $('indexSearch').placeholder = tr('Search sections'); $('audioSearch').placeholder = tr('Search by date or title');
+    $('indexSearch').placeholder = tr('Find a dua'); $('audioSearch').placeholder = tr('Search by date or title');
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, todo = [];
     while ((n = w.nextNode())) { var k = n.nodeValue.trim(); if (k && UR[k] && !n.parentNode.closest('script,#langSeg')) todo.push([n, k]); }
     todo.forEach(function (x) { x[0].nodeValue = x[0].nodeValue.replace(x[1], UR[x[1]]); });
@@ -879,7 +968,7 @@
   function shareLink() { return SITE + '#p=' + shareFrom; }
   function renderShare() {
     var n = shareTo - shareFrom + 1;
-    $('shareWhat').textContent = shareText();
+    $('shareWhat').textContent = lang === 'ur' ? sectionOf(shareFrom) + ' (' + tr('Page ' + shareFrom) + (n > 1 ? ' – ' + shareTo : '') + ')' : shareText();
     var box = $('shareThumbs'); box.textContent = '';
     for (var p = shareFrom; p <= shareTo; p++) {
       var f = document.createElement('figure'), im = document.createElement('img');
@@ -948,7 +1037,7 @@
         var im = document.createElement('img'); im.loading = 'lazy'; im.alt = ''; im.src = v.thumb;
         var t = document.createElement('span'); t.className = 'vt'; t.dir = 'auto'; t.textContent = v.title;
         var d = document.createElement('span'); d.className = 'vd';
-        var dt = new Date(v.published); d.textContent = isNaN(dt) ? '' : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        var dt = new Date(v.published); d.textContent = isNaN(dt) ? '' : ltr(dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
         b.appendChild(im); b.appendChild(t); b.appendChild(d); b.onclick = function () { play(v.id, li); };
         li.appendChild(b); ul.appendChild(li);
       });
@@ -1189,7 +1278,6 @@
       if (it) { playAudio(it); var row = document.querySelector('.au-row[data-file="' + CSS.escape(it.file) + '"]'); if (row) row.scrollIntoView({ block: 'center' }); }
       else toast('This audio bayan is no longer available.');
     };
-    if (openPanel === 'marks') hidePanel();
     showPanel('audio');
     if (audioItems.length) { renderAudio(); return go(); }
     $('audioMsg').textContent = tr('Loading...');
@@ -1246,19 +1334,11 @@
     while (keys.length > 400) delete S.chk.days[keys.shift()];
   }
   function ckStart() { var v = Object.keys(S.chk.on).map(function (k) { return S.chk.on[k]; }).concat(Object.keys(S.chk.days)).sort(); return v[0] || ckDay(); }
-  function ckStreak() {
-    var today = ckDay(), n = 0, start = ckStart(), d = today;
-    var full = function (day) { var t = ckCounted(day), dn = ckDone(day); return t.length && t.every(function (k) { return dn.indexOf(k) >= 0; }); };
-    if (full(today)) n++;
-    d = ckShift(today, -1);
-    while (d >= start) { var t = ckCounted(d); if (!t.length) { d = ckShift(d, -1); continue; } if (!full(d)) break; n++; d = ckShift(d, -1); }
-    return n;
-  }
   function ckNum(n) { return lang === 'ur' ? String(n) : String(n); }
   function ckTile() {
     var t = ckCounted(ckDay()), dn = ckDone(ckDay()).filter(function (k) { return t.indexOf(k) >= 0; });
-    $('hCheckSub').textContent = !Object.keys(S.chk.on).length ? tr('Track your daily duas') : t.length ? tr(dn.length + ' of ' + t.length + ' done today') : tr('Nothing due today');
-    $('hCheckTag').textContent = t.length && dn.length === t.length ? '✓ ' + tr('Completed') : tr('Daily');
+    $('hCheckTag').hidden = !t.length; $('hCheckTag').textContent = dn.length === t.length ? '✓' : dn.length + '/' + t.length;
+    $('hCheck').setAttribute('aria-label', tr('Daily checklist') + (t.length ? ', ' + tr(dn.length + ' of ' + t.length + ' done today') : ''));
   }
   /* Hijri date: take only the numbers from the phone (some phones print Western month names and 'BC'),
      and use our own month names. Hidden if the phone gives nothing sensible. */
@@ -1286,13 +1366,9 @@
     var loc = lang === 'ur' ? 'ur-PK' : 'en-GB', dt = ckDate(day);
     var wd = dt.toLocaleDateString(loc, { weekday: 'long' }), g = dt.toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' });
     $('ckDate').textContent = wd + (lang === 'ur' ? '، ' : ' ') + g;   // Western date only: the Islamic date differs by country (moon sighting)
-    $('ckHijri').textContent = ''; $('ckDateSw').hidden = true;
-    $('ckCount').textContent = t.length ? dn.length + '/' + t.length : '–';
-    var c = 2 * Math.PI * 33, f = t.length ? dn.length / t.length : 0;
-    $('ckArc').style.strokeDasharray = c; $('ckArc').style.strokeDashoffset = c * (1 - f);
-    $('ckBody').classList.toggle('ck-all', !!t.length && dn.length === t.length);
-    var st = ckStreak(), sk = $('ckStreak');
-    sk.hidden = st < 2; sk.textContent = tr(st + ' days in a row');
+    $('ckCount').textContent = t.length ? tr(dn.length + ' of ' + t.length + ' done today') : '';
+    var segs = $('ckSegs'); segs.textContent = '';
+    for (var i = 0; i < t.length; i++) segs.appendChild(ckEl('i', i < dn.length ? 'on' : ''));
   }
   var CK_UR_DAYS = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'];
   function ckWd(dt, loc) { return lang === 'ur' ? CK_UR_DAYS[dt.getDay()] : dt.toLocaleDateString(loc, { weekday: 'narrow' }); }
@@ -1317,10 +1393,10 @@
     D.sections.forEach(function (sec) {
       var k = ckKey(sec); if (t.indexOf(k) < 0) return;
       var on = dn.indexOf(k) >= 0;
-      var row = ckEl('div', 'ck-row' + (on ? ' on' : '')); row.setAttribute('role', 'checkbox'); row.setAttribute('aria-checked', on); row.tabIndex = 0;
+      var row = ckEl('div', 'ck-row' + (on ? ' on' : '') + (box.querySelector('.ck-row') ? '' : ' first')); row.setAttribute('role', 'checkbox'); row.setAttribute('aria-checked', on); row.tabIndex = 0;
       var tk = ckEl('span', 'ck-tk'); tk.innerHTML = I_TICK;
       var nm = ckEl('span', 'ck-nm', ckName(sec)); nm.dir = 'auto';
-      var pg = ckEl('button', 'ck-pg', tr('p. ' + sec.page)); pg.setAttribute('aria-label', tr('Open page ' + sec.page));
+      var pg = ckEl('button', 'ck-pg', lang === 'ur' ? tr('p. ' + sec.page) : 'Page ' + sec.page); pg.setAttribute('aria-label', tr('Open page ' + sec.page));
       pg.onclick = function (e) { e.stopPropagation(); openBook(); goTo(sec.page, true); };
       row.appendChild(tk); row.appendChild(nm); if (ckSoft(k, day)) row.appendChild(ckEl('span', 'ck-tag', tr('Optional today'))); row.appendChild(pg);
       var flip = function () {
@@ -1343,7 +1419,7 @@
     var today = ckDay();
     D.sections.forEach(function (sec) {
       var k = ckKey(sec), on = !!S.chk.on[k];
-      var row = ckEl('label', 'ck-opt');
+      var row = ckEl('label', 'ck-opt' + (sec === D.sections[0] ? ' first' : sec === D.sections[D.sections.length - 1] ? ' last' : ''));
       var nm = ckEl('span', 'ck-nm', ckName(sec)); nm.dir = 'auto'; row.appendChild(nm);
       if (/friday/i.test(k)) row.appendChild(ckEl('span', 'ck-tag', tr('Fridays only')));
       if (/ramadan/i.test(k)) row.appendChild(ckEl('span', 'ck-tag', tr('In Ramadan')));
@@ -1378,7 +1454,7 @@
     var tot = done + missed; lbl.appendChild(ckEl('small', null, tot ? tr(done + ' done · ' + missed + ' missed (qaza)') : tr('No record yet')));
     head.appendChild(pv); head.appendChild(lbl); head.appendChild(nx); box.appendChild(head);
     if (keys.length) {
-      var g = ckEl('div', 'ck-grid'); g.style.gridTemplateColumns = 'minmax(0,1fr) repeat(7, 28px)';
+      var g = ckEl('div', 'ck-grid'); 
       g.appendChild(ckEl('span', 'ck-gh'));
       days.forEach(function (d) { var h = ckEl('span', 'ck-gh' + (d === today ? ' now' : '')); h.appendChild(ckEl('b', null, lang === 'ur' ? CK_UR_DAYS[ckDate(d).getDay()].slice(0, 2) : ckWd(ckDate(d), loc))); h.appendChild(ckEl('small', null, ckDate(d).getDate())); g.appendChild(h); });
       keys.forEach(function (k) {
@@ -1412,7 +1488,7 @@
     $('ckToday').hidden = v !== 'today'; $('ckHist').hidden = v !== 'hist'; $('ckChoose').hidden = v !== 'choose';
     Array.prototype.forEach.call(document.querySelectorAll('.ck-tabs button'), function (b) { b.classList.toggle('on', b.dataset.v === v); });
     document.querySelector('.ck-tabs').hidden = v === 'choose';
-    $('ckEdit').textContent = tr(v === 'choose' ? 'Done' : 'Choose');
+    $('ckEdit').textContent = tr(v === 'choose' ? 'Done' : 'Edit list');
     if (v === 'today') ckRenderToday(); else if (v === 'hist') { ckRenderHist(); } else ckRenderChoose();
     ckHero(); $('ckBody').scrollTop = 0;
   }
@@ -1485,10 +1561,11 @@
     s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
     var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a;
   }
+  var I_BELL = '<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5zM10.3 20.5a1.8 1.8 0 0 0 3.4 0"/></svg>';
   function notifyUI(on, msg) {
-    $('notifyBtn').innerHTML = lang === 'ur'
-      ? (on ? '&#128276; لائیو اطلاعات آن ہیں <small>(بند کرنے کے لیے ٹیپ کریں)</small>' : '&#128276; لائیو مجلس شروع ہونے پر مجھے اطلاع دیں')
-      : (on ? '&#128276; Live notifications are on <small>(tap to turn off)</small>' : '&#128276; Notify me when a live majlis starts');
+    $('notifyBtn').innerHTML = I_BELL + '<span>' + (lang === 'ur'
+      ? (on ? 'لائیو اطلاعات آن ہیں <small>(بند کرنے کے لیے ٹیپ کریں)</small>' : 'لائیو مجلس شروع ہونے پر مجھے اطلاع دیں')
+      : (on ? 'Live notifications are on <small>(tap to turn off)</small>' : 'Notify me when a live majlis starts')) + '</span>';
     $('notifyBtn').classList.toggle('on', !!on);
     $('notifyTest').hidden = !on;
     $('notifyMsg').textContent = tr(msg || '');
@@ -1568,7 +1645,7 @@
   function maybeHint() {
     if (standalone) { $('hInstall').hidden = true; return; }
     if (Date.now() - S.hintAt < 7 * 864e5) return;
-    setTimeout(function () { if (!openPanel) $('hint').hidden = false; }, 2500);
+    $('hint').hidden = false;                  // on the main page, so it never covers the book
   }
 
   /* ---------- offline copy ---------- */
@@ -1600,19 +1677,22 @@
   }
 
   /* ---------- start ---------- */
+  function ltr(t) { return lang === 'ur' ? '\u2066' + t + '\u2069' : t; }      // keeps an English date in order inside Urdu
   function start(data) {
     D = data;
     S = loadState(); migrate(); applyLang();
+    cur = S.last;                              // before anything can resize: a resize re-saves 'cur' as the reading place
     if (/[?&]zones=1/.test(location.search)) document.body.classList.add('zones-debug');
     $('tot').textContent = D.pages; $('gotoMax').textContent = D.pages; $('gotoInput').max = D.pages;
     $('coverImg').src = pageSrc(1);
-    $('editionInfo').textContent = tr('App version ' + APP_VERSION + ' (' + APP_DATE + '). Book edition ' + D.edition + ' (' +
-      new Date(D.editionDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ').');
+    $('editionInfo').textContent = tr('App version ' + APP_VERSION + ' (' + ltr(APP_DATE) + '). Book edition ' + D.edition + ' (' +
+      ltr(new Date(D.editionDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) + ').');
     applyTheme();
     buildPages();
     reader.classList.toggle('paged', S.mode === 'paged');
     Array.prototype.forEach.call($('modeSeg').children, function (b) { b.classList.toggle('on', b.dataset.mode === S.mode); });
     var m = /[?&#]p(?:age)?=(\d+)/.exec(location.href);
+    if (m) cur = Math.min(D.pages, Math.max(1, +m[1]));
     quiet = Date.now() + 500;
     var fromAlert = /[?&]live=1/.test(location.search);
     try { history.replaceState({ base: 1 }, '', fromAlert ? location.pathname : undefined); if (m) deepGuard = true; } catch (e) {}
