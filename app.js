@@ -16,7 +16,7 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var APP_VERSION = '2.1', APP_DATE = '25 Dec 2026';   // raise with every update people should know about
+  var APP_VERSION = '2.1.1', APP_DATE = '25 Dec 2026';   // raise with every update people should know about
   /* Version history. Newest first. For every update add an entry:
        v        internal order number (must go up)      ver / date   what people see
        items    1 to 3 short highlights for the pop-up  ur           the same in Urdu

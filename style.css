@@ -489,10 +489,10 @@ body.bars-off .counter{bottom:0;height:calc(var(--cnth) + var(--sab));padding-bo
 .count-tap{flex:1;min-height:0;width:100%;max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:16px;border:1.5px solid rgba(220,177,76,.6);border-radius:16px;font-size:17px;user-select:none;-webkit-user-select:none}
 .count-tap{transition:background-color .5s,border-color .5s}
 .count-tap:active{background:rgba(255,255,255,.1);transition:none}
-.count-tap b{font-size:52px;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+.count-tap b{font-size:52px;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums;transition:color .5s}
 /* 3, 7, 10 and so on: the button changes colour. Not an animation, so it also shows on phones set to reduce animations. */
 .count-tap.mark{background:#a16207;border-color:#fde68a;transition:none}
-.count-tap.mark b{color:#fff}
+.count-tap.mark b{color:#fff;transition:none}
 .count-side{display:flex;width:100%;max-width:640px;margin:0 auto}
 .count-side button{flex:1;height:48px;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;white-space:nowrap}
 .count-side svg{width:20px;height:20px}
