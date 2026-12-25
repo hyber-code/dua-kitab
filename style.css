@@ -381,7 +381,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visibl
 .list .del,.list .ren{min-height:48px;font-size:15px;font-weight:600}
 .list .del{color:var(--red)}
 .list li.cur{background:var(--soft)}
-.list li.grp{padding:10px 16px;background:var(--soft);color:var(--acc);font-weight:700;font-size:16.5px}
+.sec-ic{display:block;width:28px;height:28px;margin:0 auto 3px;color:#a87a1c}
+.dark .sec-ic{color:var(--gold)}
 .list-h,.home-actions h3,.home-marks h3,.au-month{font-size:17px;font-weight:700;color:var(--text);text-transform:none;letter-spacing:0}
 .small{font-size:14.5px;line-height:1.4}
 button.primary,.seg button.on,.bk-row button:first-child,.notify-btn{background:var(--fill)!important;color:#fff!important}

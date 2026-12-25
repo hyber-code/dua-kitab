@@ -438,9 +438,21 @@
     [/^Ayat-e/, 'ayat karima ayatul kareema karimah'],
     [/^Dua Noor/, 'dua e noor nur light']
   ];
-  /* Headings by time of day in the Index. Off until the compiler has approved the heading words. */
-  var INDEX_GROUPS = false;
-  var GROUPS = [[10, 'Salah and morning'], [86, 'Day and evening'], [163, 'Night'], [181, 'Friday and Ramadan'], [189, 'More duas']];
+  /* Small icon above each page number in the Index, by the section's first page. Any other section gets the open book. */
+  var ICON = {
+    rise: 'M3 18h18M6 15a6 6 0 0 1 12 0M12 4v3M4.5 8.5 6.3 10M19.5 8.5 17.7 10',
+    sun: 'M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4',
+    set: 'M3 17h18M6 14a6 6 0 0 1 12 0M7 20.5h10M12 2.5v4M10 4.8l2 2 2-2',
+    moon: 'M19.5 14.3A8 8 0 0 1 9.7 4.5a8 8 0 1 0 9.8 9.8z',
+    cal: 'M6 5.5h12a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2zM4 10h16M8.5 3.5v3M15.5 3.5v3',
+    book: 'M12 6.5C10 5 7 4.7 4 5v13c3-.3 6 0 8 1.5 2-1.5 5-1.8 8-1.5V5c-3-.3-6 0-8 1.5zM12 6.5v13'
+  };
+  var ICON_OF = { 10: 'rise', 37: 'rise', 45: 'rise', 86: 'sun', 127: 'set', 158: 'sun', 160: 'set', 163: 'moon', 174: 'moon', 179: 'moon', 181: 'cal', 186: 'cal' };
+  function sectionIcon(page) {
+    var ns = 'http://www.w3.org/2000/svg', g = document.createElementNS(ns, 'svg'), d = document.createElementNS(ns, 'path');
+    g.setAttribute('class', 'ln sec-ic'); g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('aria-hidden', 'true');
+    d.setAttribute('d', ICON[ICON_OF[page] || 'book']); g.appendChild(d); return g;
+  }
   function plain(t) {                        // same word however it is typed: case, apostrophes, dashes, Arabic letters and marks
     return t.toLowerCase().replace(/['\u2018\u2019`]/g, '').replace(/[-\u2013]/g, ' ').replace(/[\u064B-\u0652\u0670]/g, '')
       .replace(/\u064A/g, '\u06CC').replace(/\u0643/g, '\u06A9').replace(/\s+/g, ' ').trim();
@@ -453,8 +465,8 @@
       var hay = plain(s.en + ' ' + s.ur + ' ' + FIND.filter(function (f) { return f[0].test(s.en); }).map(function (f) { return f[1]; }).join(' '));
       if (q && String(s.page).indexOf(q) !== 0 && !words.every(function (w) { return hay.indexOf(w) >= 0; })) return;
       n++;
-      if (INDEX_GROUPS && !q) GROUPS.forEach(function (g) { if (g[0] === s.page) { var h = document.createElement('li'); h.className = 'grp'; h.textContent = tr(g[1]); ul.appendChild(h); } });
-      ul.appendChild(li(s.page, s.en, s.ur, function () { toPage(s.page); }));
+      var row = li(s.page, s.en, s.ur, function () { toPage(s.page); }), num = row.querySelector('.num');
+      num.insertBefore(sectionIcon(s.page), num.firstChild); ul.appendChild(row);
     });
     if (!n) ul.appendChild(emptyLi('Nothing found. Try another word.'));
   }
@@ -856,8 +868,7 @@
     'Highlight is on. Slide your finger over a dua. Tap a highlight to remove it.': 'نشان لگانا آن ہے۔ دعا پر انگلی پھیریں۔ نشان ہٹانے کے لیے اس پر ٹیپ کریں۔',
     'Dua Kitab': 'دعا کی کتاب', 'Open the book': 'کتاب کھولیں', 'Bayans': 'بیانات', 'Latest talks on YouTube': 'یوٹیوب پر تازہ بیانات', 'Imani Majalis': 'ایمانی مجالس',
     'Reading style': 'پڑھنے کا انداز', 'Scroll': 'اسکرول', 'Page by page': 'صفحہ بہ صفحہ', 'Light or dark': 'ڈسپلے', 'Same as phone': 'خودکار', 'Light': 'روشن', 'Dark': 'تاریک',
-    'Share and install': 'شیئر اور انسٹال', 'Notify me when a live majlis starts': 'لائیو مجلس شروع ہونے پر مجھے اطلاع دیں', 'Share app': 'ایپ شیئر کریں',
-    'Salah and morning': 'نماز اور صبح', 'Day and evening': 'دن اور شام', 'Night': 'رات', 'Friday and Ramadan': 'جمعہ اور رمضان', 'More duas': 'مزید دعائیں', 'Settings': 'سیٹنگز', 'More': 'مزید', 'Checklist': 'چیک لسٹ', 'Counter': 'گنتی', 'Find a dua': 'دعا تلاش کریں', 'Add to home screen': 'انسٹال کرنے کا طریقہ',
+    'Share and install': 'شیئر اور انسٹال', 'Notify me when a live majlis starts': 'لائیو مجلس شروع ہونے پر مجھے اطلاع دیں', 'Share app': 'ایپ شیئر کریں', 'Settings': 'سیٹنگز', 'More': 'مزید', 'Checklist': 'چیک لسٹ', 'Counter': 'گنتی', 'Find a dua': 'دعا تلاش کریں', 'Add to home screen': 'انسٹال کرنے کا طریقہ',
     'Bookmarks and highlights are saved on this phone only.': 'بک مارکس اور نشانات صرف اسی فون میں محفوظ ہوتے ہیں۔',
     'Contents': 'فہرست', 'Close': 'بند کریں', 'Highlighted pages': 'نشان زدہ صفحات', 'Your bookmarks': 'آپ کے بک مارکس',
     'Share Dua Kitab': 'دعا کی کتاب شیئر کریں', 'Send the link': 'لنک بھیجیں',
