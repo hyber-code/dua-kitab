@@ -130,11 +130,6 @@ export async function onRequestGet(context) {
   const body = JSON.stringify({ channel: 'https://www.youtube.com/channel/' + CHANNEL, updated: new Date().toISOString(), videos: videos });
   const res = new Response(body, { headers: { 'content-type': 'application/json; charset=utf-8', 'x-bayans': from,
     'cache-control': 'public, max-age=' + (fresh ? 900 : 120) } });                       // an old list is kept only briefly
-  if (only === 'store') {                                                                 // preview only: does the store accept the list?
-    const say = { bound: !!store, had: !!saved };
-    try { await store.put('bayans', JSON.stringify({ videos: SEED })); say.wrote = true; } catch (e) { say.error = String(e).slice(0, 200); }
-    return new Response(JSON.stringify(say), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-  }
   if (!only) context.waitUntil(cache.put(key, res.clone()));
   const ids = function (l) { return l.map(function (v) { return v.id + v.title; }).join(); };
   if (store && fresh && (!saved || ids(saved.videos) !== ids(videos)))                    // written only when the list changed
