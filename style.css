@@ -367,8 +367,6 @@ html.ur .ck-nm,html.ur .ck-gn{font-size:15px}
 .bk-row button:first-child{background:var(--green2);color:#fff}
 .bk-info{margin:0 0 8px}
 .bk-old{color:#b45309}
-.count-tap.mark{animation:cntmark .7s ease}
-@keyframes cntmark{0%{box-shadow:0 0 0 0 rgba(253,230,138,.9);background:#a16207}100%{box-shadow:0 0 0 18px rgba(253,230,138,0)}}
 
 /* ---------- version 2.0: emerald and gold ---------- */
 .ln{fill:none!important;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
@@ -489,8 +487,12 @@ body.counting.bars-off #backChip{bottom:calc(var(--sab) + var(--cnth) + 10px)}
 body.counting .counter{display:flex}
 body.bars-off .counter{bottom:0;height:calc(var(--cnth) + var(--sab));padding-bottom:calc(2px + var(--sab))}
 .count-tap{flex:1;min-height:0;width:100%;max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:16px;border:1.5px solid rgba(220,177,76,.6);border-radius:16px;font-size:17px;user-select:none;-webkit-user-select:none}
-.count-tap:active{background:rgba(255,255,255,.1)}
+.count-tap{transition:background-color .5s,border-color .5s}
+.count-tap:active{background:rgba(255,255,255,.1);transition:none}
 .count-tap b{font-size:52px;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+/* 3, 7, 10 and so on: the button changes colour. Not an animation, so it also shows on phones set to reduce animations. */
+.count-tap.mark{background:#a16207;border-color:#fde68a;transition:none}
+.count-tap.mark b{color:#fff}
 .count-side{display:flex;width:100%;max-width:640px;margin:0 auto}
 .count-side button{flex:1;height:48px;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;white-space:nowrap}
 .count-side svg{width:20px;height:20px}

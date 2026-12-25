@@ -627,8 +627,8 @@
   };
   $('countClose').onclick = function () { setCounting(false); };
   $('hCount').onclick = function () { openBook(); setCounting(true); };
-  /* Milestone alerts: vibrate (Android) or a soft beep (iPhone, which cannot vibrate from a web app), plus a gold flash. */
-  var CNT_MARKS = { 3: 1, 7: 1, 10: 1, 33: 2, 70: 1, 313: 2, 450: 1 }, cntAudio = null;
+  /* Milestone alerts: vibrate (Android) or a soft beep (iPhone, which cannot vibrate from a web app), and the button changes colour for a moment. */
+  var CNT_MARKS = { 3: 1, 7: 1, 10: 1, 33: 2, 70: 1, 313: 2, 450: 1 }, cntAudio = null, cntTimer = 0;
   function cntMark(n) { return CNT_MARKS[n] || (n % 100 === 0 ? (n % 1000 === 0 ? 2 : 1) : 0); }   // the list, plus every 100
   function cntBeep(times) {
     try {
@@ -648,7 +648,8 @@
     S.count++; save(); drawCount();
     var m = S.countAlert ? cntMark(S.count) : 0;
     if (m) {
-      var tap = $('countTap'); tap.classList.remove('mark'); void tap.offsetWidth; tap.classList.add('mark');
+      var tap = $('countTap'); tap.classList.add('mark');
+      clearTimeout(cntTimer); cntTimer = setTimeout(function () { tap.classList.remove('mark'); }, 700);
       if (navigator.vibrate) navigator.vibrate(m === 2 ? [160, 90, 160] : 140); else cntBeep(m);
     } else if (navigator.vibrate) navigator.vibrate(8);
   };
