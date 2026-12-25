@@ -16,7 +16,7 @@
   /* What's new: add one entry (with a higher number) whenever an update is published.
      People who already used the app see the entries newer than the last one they saw, once.
      First-time visitors see nothing. Optional "go": a button that opens a screen. */
-  var APP_VERSION = '2.0', APP_DATE = '25 Dec 2026';   // raise with every update people should know about
+  var APP_VERSION = '2.0.1', APP_DATE = '25 Dec 2026';   // raise with every update people should know about
   /* Version history. Newest first. For every update add an entry:
        v        internal order number (must go up)      ver / date   what people see
        items    1 to 3 short highlights for the pop-up  ur           the same in Urdu
@@ -448,15 +448,13 @@
   function renderIndex() {
     var q = plain($('indexSearch').value), words = q.split(' ');
     var ul = $('indexList'); ul.textContent = '';
-    var curSec = null;
-    D.sections.forEach(function (s) { if (s.page <= cur) curSec = s; });
     var n = 0;
     D.sections.forEach(function (s) {
       var hay = plain(s.en + ' ' + s.ur + ' ' + FIND.filter(function (f) { return f[0].test(s.en); }).map(function (f) { return f[1]; }).join(' '));
       if (q && String(s.page).indexOf(q) !== 0 && !words.every(function (w) { return hay.indexOf(w) >= 0; })) return;
       n++;
       if (INDEX_GROUPS && !q) GROUPS.forEach(function (g) { if (g[0] === s.page) { var h = document.createElement('li'); h.className = 'grp'; h.textContent = tr(g[1]); ul.appendChild(h); } });
-      ul.appendChild(li(s.page, s.en, s.ur, function () { toPage(s.page); }, null, s === curSec));
+      ul.appendChild(li(s.page, s.en, s.ur, function () { toPage(s.page); }));
     });
     if (!n) ul.appendChild(emptyLi('Nothing found. Try another word.'));
   }
@@ -783,7 +781,7 @@
         var li = document.createElement('li'); li.textContent = t; list.appendChild(li);
       });
     });
-    $('newTitle').textContent = tr("What's new in version " + APP_VERSION);
+    $('newTitle').textContent = tr("What's new in version " + WHATS_NEW.reduce(function (m, e) { return e.v > m.v ? e : m; }).ver);
     $('newDlg').hidden = false; $('scrim').hidden = false;      // over the main page, no history entry
   }
   /* The full "What's new" page: every version, newest first. */
@@ -1030,24 +1028,34 @@
     Array.prototype.forEach.call($('bayanList').children, function (x) { x.classList.toggle('playing', x === li); });
     $('bayanBody').scrollTop = 0;
   }
+  var BAY_KEY = 'duakitab.bayans';               // the last list this phone saw, so the screen is never empty
+  function drawBayans(vs) {
+    var ul = $('bayanList');
+    $('bayanMsg').textContent = tr('Latest ' + vs.length + '. Tap one to play.');
+    var sig = JSON.stringify(vs); if (ul.dataset.sig === sig) return;      // same list: do not disturb a playing video
+    ul.dataset.sig = sig; ul.textContent = '';
+    vs.forEach(function (v) {
+      var li = document.createElement('li'), b = document.createElement('button');
+      var im = document.createElement('img'); im.loading = 'lazy'; im.alt = ''; im.src = v.thumb;
+      var t = document.createElement('span'); t.className = 'vt'; t.dir = 'auto'; t.textContent = v.title;
+      var d = document.createElement('span'); d.className = 'vd';
+      var dt = new Date(v.published); d.textContent = isNaN(dt) ? '' : ltr(dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
+      b.appendChild(im); b.appendChild(t); b.appendChild(d); b.onclick = function () { play(v.id, li); };
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
   function loadBayans() {
-    var msg = $('bayanMsg'), ul = $('bayanList');
-    if (!ul.children.length) msg.textContent = tr('Loading the latest bayans...');
+    var ul = $('bayanList');
+    if (!ul.children.length) {
+      try { var old = JSON.parse(localStorage.getItem(BAY_KEY)); if (old && old.length) drawBayans(old); } catch (e) {}
+    }
+    if (!ul.children.length) $('bayanMsg').textContent = tr('Loading the latest bayans...');
     fetch('api/bayans').then(function (r) { return r.json(); }).then(function (j) {
       if (!j.videos || !j.videos.length) throw new Error('empty');
-      msg.textContent = tr('Latest ' + j.videos.length + '. Tap one to play.');
-      ul.textContent = '';
-      j.videos.forEach(function (v) {
-        var li = document.createElement('li'), b = document.createElement('button');
-        var im = document.createElement('img'); im.loading = 'lazy'; im.alt = ''; im.src = v.thumb;
-        var t = document.createElement('span'); t.className = 'vt'; t.dir = 'auto'; t.textContent = v.title;
-        var d = document.createElement('span'); d.className = 'vd';
-        var dt = new Date(v.published); d.textContent = isNaN(dt) ? '' : ltr(dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
-        b.appendChild(im); b.appendChild(t); b.appendChild(d); b.onclick = function () { play(v.id, li); };
-        li.appendChild(b); ul.appendChild(li);
-      });
+      drawBayans(j.videos);
+      try { localStorage.setItem(BAY_KEY, JSON.stringify(j.videos)); } catch (e) {}
     }).catch(function () {
-      if (!ul.children.length) msg.textContent = tr('Could not load the bayans. They need an internet connection. Please try again later.');
+      if (!ul.children.length) $('bayanMsg').textContent = tr('Could not load the bayans. They need an internet connection. Please try again later.');
     });
   }
   function checkLive() {
